@@ -1,0 +1,3885 @@
+[
+  {
+    "incident_id": "INC-1001",
+    "title": "5xx spike after currency formatter deploy",
+    "service": "payments-api",
+    "severity": "SEV1",
+    "started_at": "2026-07-08T14:02:00Z",
+    "resolved_at": "2026-07-08T14:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1001",
+      "service": "payments-api",
+      "severity": "SEV1",
+      "title": "5xx spike after currency formatter deploy",
+      "summary": "HTTP 500 error rate jumped to 18% immediately after payments-api v4.6.0 rollout.",
+      "triggered_at": "2026-07-08T14:00:00Z",
+      "untrusted_logs": [
+        "2026-07-08T14:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-07-08T14:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-07-08T14:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.1.14",
+        "2026-07-08T14:01:00+00:00 ERROR checkout.currency: InvalidOperation formatting JPY amount=1200",
+        "2026-07-08T14:01:10+00:00 ERROR http.server: POST /v1/charge -> 500 unhandled exception",
+        "2026-07-08T14:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@maya: Pager fired for payments-api 5xx right after v4.6.0 finished rolling.",
+        "@dev: Seeing DecimalException on JPY charges in pod payments-api-7f8b.",
+        "@maya: Approving rollback to v4.5.9 now.",
+        "@dev: Back to v4.5.9, error rate flat at 0.04%."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1001-01",
+        "timestamp": "2026-07-08T14:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: 5xx spike after currency formatter deploy"
+      },
+      {
+        "event_id": "EVT-INC-1001-02",
+        "timestamp": "2026-07-08T14:02:00Z",
+        "actor": "oncall-maya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1001-03",
+        "timestamp": "2026-07-08T14:07:00Z",
+        "actor": "oncall-maya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1001."
+      },
+      {
+        "event_id": "EVT-INC-1001-04",
+        "timestamp": "2026-07-08T14:10:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Rolled back to v4.5.9; 5xx dropped <0.1%."
+      },
+      {
+        "event_id": "EVT-INC-1001-05",
+        "timestamp": "2026-07-08T14:30:00Z",
+        "actor": "oncall-maya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1001 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "bad_deploy",
+      "summary": "Rounding helper threw DecimalException for zero-decimal JPY amounts.",
+      "contributing_factors": [
+        "Missing JPY fixture in checkout unit tests",
+        "Fast 100% rollout"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-maya",
+        "notes": "Rolled back to v4.5.9; 5xx dropped <0.1%.",
+        "applied_at": "2026-07-08T14:10:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1001",
+      "summary": "Rounding helper threw DecimalException for zero-decimal JPY amounts.",
+      "impact": "18% of international checkout charges failed for 24 minutes.",
+      "detection": "Automated alert ALT-INC-1001 triggered at 2026-07-08T14:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rollback_deploy.",
+      "follow_ups": [
+        "Add zero-decimal currency test matrix",
+        "Enable 10% canary bake window"
+      ],
+      "published_at": "2026-07-08T20:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "bad_deploy",
+      "payments-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1004",
+    "title": "Post-deploy 5xx spike from bad feature flag",
+    "service": "payments-api",
+    "severity": "SEV1",
+    "started_at": "2026-08-22T16:02:00Z",
+    "resolved_at": "2026-08-22T16:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1004",
+      "service": "payments-api",
+      "severity": "SEV1",
+      "title": "Post-deploy 5xx spike from bad feature flag",
+      "summary": "5xx spike right after deploy looked like cache saturation but Redis metrics stayed flat.",
+      "triggered_at": "2026-08-22T16:00:00Z",
+      "untrusted_logs": [
+        "2026-08-22T16:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-08-22T16:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-08-22T16:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.2.14",
+        "2026-08-22T16:01:00+00:00 ERROR receipt.publisher: KeyError 'RECEIPT_BROKER_URL' missing",
+        "2026-08-22T16:01:10+00:00 WARN redis.client: pool_in_use=9/64 latency_ms=1.8 (healthy)",
+        "2026-08-22T16:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@priya: 5xx spike on payments-api right after deploy \u2014 maybe Redis again?",
+        "@sam: Checking Redis dashboard, pool is only 9/64 used. Not Redis.",
+        "@priya: Rolled back app, still seeing KeyError RECEIPT_BROKER_URL.",
+        "@sam: Disabling payments_async_receipt_v2 flag \u2014 errors stopped."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1004-01",
+        "timestamp": "2026-08-22T16:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Post-deploy 5xx spike from bad feature flag"
+      },
+      {
+        "event_id": "EVT-INC-1004-02",
+        "timestamp": "2026-08-22T16:02:00Z",
+        "actor": "oncall-dev",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1004-03",
+        "timestamp": "2026-08-22T16:07:00Z",
+        "actor": "oncall-dev",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1004."
+      },
+      {
+        "event_id": "EVT-INC-1004-04",
+        "timestamp": "2026-08-22T16:10:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> partial: Rolled back app build, error rate fell slightly but flag stayed active."
+      },
+      {
+        "event_id": "EVT-INC-1004-05",
+        "timestamp": "2026-08-22T16:16:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'disable_feature_flag' -> worked: Turned off payments_async_receipt_v2; errors cleared immediately."
+      },
+      {
+        "event_id": "EVT-INC-1004-06",
+        "timestamp": "2026-08-22T16:30:00Z",
+        "actor": "oncall-dev",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1004 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "bad_deploy",
+      "summary": "Flag payments_async_receipt_v2 flipped on mid-deploy with missing broker URL.",
+      "contributing_factors": [
+        "Flag toggle bundled in deploy window",
+        "Ambiguous 502 error message"
+      ],
+      "is_trap": true,
+      "trap_note": "Same post-deploy 5xx symptom as INC-1042, but root cause is bad feature flag, not Redis."
+    },
+    "actions": [
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "partial",
+        "executed_by": "oncall-dev",
+        "notes": "Rolled back app build, error rate fell slightly but flag stayed active.",
+        "applied_at": "2026-08-22T16:10:00Z"
+      },
+      {
+        "action_id": "disable_feature_flag",
+        "description": "Disable newly enabled feature flag in flag service.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Turned off payments_async_receipt_v2; errors cleared immediately.",
+        "applied_at": "2026-08-22T16:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1004",
+      "summary": "Flag payments_async_receipt_v2 flipped on mid-deploy with missing broker URL.",
+      "impact": "11% of charge confirmations returned 502 for 31 minutes.",
+      "detection": "Automated alert ALT-INC-1004 triggered at 2026-08-22T16:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of disable_feature_flag.",
+      "follow_ups": [
+        "Separate flag toggles from deploy windows",
+        "Validate required env on flag enable"
+      ],
+      "published_at": "2026-08-22T22:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "bad_deploy",
+      "payments-api",
+      "trap:same-symptom"
+    ]
+  },
+  {
+    "incident_id": "INC-1011",
+    "title": "5xx spike from Redis pool exhaustion after v4.11.0",
+    "service": "payments-api",
+    "severity": "SEV1",
+    "started_at": "2026-09-14T11:02:00Z",
+    "resolved_at": "2026-09-14T11:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1011",
+      "service": "payments-api",
+      "severity": "SEV1",
+      "title": "5xx spike from Redis pool exhaustion after v4.11.0",
+      "summary": "payments-api 5xx surged to 26% with RedisConnectionPoolError after deploy v4.11.0.",
+      "triggered_at": "2026-09-14T11:00:00Z",
+      "untrusted_logs": [
+        "2026-09-14T11:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-14T11:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-14T11:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.3.14",
+        "2026-09-14T11:01:00+00:00 ERROR redis.pool: TimeoutError waiting for free connection (64/64 busy)",
+        "2026-09-14T11:01:10+00:00 ERROR http.server: POST /v1/charge -> 503 dependency timeout",
+        "2026-09-14T11:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@dev: payments-api 5xx spiking after v4.11.0.",
+        "@nina: Trying rolling pod restart first to clear stuck sockets.",
+        "@dev: Restart only helped ~3 min, pool pinned at 64/64 again.",
+        "@nina: Rolling back v4.11.0 and bumping Redis pool to 192. Recovered."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1011-01",
+        "timestamp": "2026-09-14T11:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: 5xx spike from Redis pool exhaustion after v4.11.0"
+      },
+      {
+        "event_id": "EVT-INC-1011-02",
+        "timestamp": "2026-09-14T11:02:00Z",
+        "actor": "oncall-priya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1011-03",
+        "timestamp": "2026-09-14T11:07:00Z",
+        "actor": "oncall-priya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1011."
+      },
+      {
+        "event_id": "EVT-INC-1011-04",
+        "timestamp": "2026-09-14T11:10:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'restart_pods' -> failed: Rolling restart gave 3 minutes relief then 5xx returned."
+      },
+      {
+        "event_id": "EVT-INC-1011-05",
+        "timestamp": "2026-09-14T11:16:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Rolled back v4.11.0 to remove blocking check."
+      },
+      {
+        "event_id": "EVT-INC-1011-06",
+        "timestamp": "2026-09-14T11:22:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'increase_redis_pool' -> worked: Raised Redis pool 64 -> 192 for peak headroom."
+      },
+      {
+        "event_id": "EVT-INC-1011-07",
+        "timestamp": "2026-09-14T11:30:00Z",
+        "actor": "oncall-priya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1011 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "redis_pool_exhaustion",
+      "summary": "New idempotency middleware held Redis connections across external HTTP calls.",
+      "contributing_factors": [
+        "max_connections stayed at 64",
+        "No pool wait-time alert"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "restart_pods",
+        "description": "Perform a rolling restart of affected service pods.",
+        "outcome": "failed",
+        "executed_by": "oncall-priya",
+        "notes": "Rolling restart gave 3 minutes relief then 5xx returned.",
+        "applied_at": "2026-09-14T11:10:00Z"
+      },
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Rolled back v4.11.0 to remove blocking check.",
+        "applied_at": "2026-09-14T11:16:00Z"
+      },
+      {
+        "action_id": "increase_redis_pool",
+        "description": "Increase Redis client max connections and pool timeout.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Raised Redis pool 64 -> 192 for peak headroom.",
+        "applied_at": "2026-09-14T11:22:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1011",
+      "summary": "New idempotency middleware held Redis connections across external HTTP calls.",
+      "impact": "26% of payment requests failed over 38 minutes.",
+      "detection": "Automated alert ALT-INC-1011 triggered at 2026-09-14T11:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rollback_deploy, increase_redis_pool.",
+      "follow_ups": [
+        "Add Redis pool saturation alert at 75%",
+        "Audit middleware connection scopes"
+      ],
+      "published_at": "2026-09-14T17:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "payments-api",
+      "redis_pool_exhaustion"
+    ]
+  },
+  {
+    "incident_id": "INC-1018",
+    "title": "5xx spike during ledger schema migration",
+    "service": "payments-api",
+    "severity": "SEV1",
+    "started_at": "2026-10-02T09:02:00Z",
+    "resolved_at": "2026-10-02T09:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1018",
+      "service": "payments-api",
+      "severity": "SEV1",
+      "title": "5xx spike during ledger schema migration",
+      "summary": "payments-api 5xx jumped to 19% with gateway timeouts; Redis healthy.",
+      "triggered_at": "2026-10-02T09:00:00Z",
+      "untrusted_logs": [
+        "2026-10-02T09:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-02T09:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-02T09:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.4.14",
+        "2026-10-02T09:01:00+00:00 ERROR pg.pool: canceling statement due to lock timeout on payment_ledger",
+        "2026-10-02T09:01:10+00:00 WARN pg.locks: AccessExclusiveLock blocked by pid=4812 age=14m",
+        "2026-10-02T09:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@omar: payments-api 5xx at 19% \u2014 feels like last month's Redis issue.",
+        "@maya: Logs show Postgres AccessExclusiveLock on payment_ledger, not Redis.",
+        "@omar: Killed blocking PID 4812 and paused migration backfill.",
+        "@maya: Queue draining, 5xx back under 0.1%."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1018-01",
+        "timestamp": "2026-10-02T09:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: 5xx spike during ledger schema migration"
+      },
+      {
+        "event_id": "EVT-INC-1018-02",
+        "timestamp": "2026-10-02T09:02:00Z",
+        "actor": "oncall-sam",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1018-03",
+        "timestamp": "2026-10-02T09:07:00Z",
+        "actor": "oncall-sam",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1018."
+      },
+      {
+        "event_id": "EVT-INC-1018-04",
+        "timestamp": "2026-10-02T09:10:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'kill_blocking_txn' -> worked: Terminated idle-in-transaction reporting query PID 4812."
+      },
+      {
+        "event_id": "EVT-INC-1018-05",
+        "timestamp": "2026-10-02T09:16:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'throttle_batch_job' -> worked: Paused backfill job until off-peak window."
+      },
+      {
+        "event_id": "EVT-INC-1018-06",
+        "timestamp": "2026-10-02T09:30:00Z",
+        "actor": "oncall-sam",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1018 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "db_lock_contention",
+      "summary": "ALTER TABLE on payment_ledger waited behind long-running reporting query.",
+      "contributing_factors": [
+        "Migration ran during morning EU peak",
+        "No lock_timeout set"
+      ],
+      "is_trap": true,
+      "trap_note": "Same 5xx spike symptom as INC-1042, caused by DB lock contention instead of Redis."
+    },
+    "actions": [
+      {
+        "action_id": "kill_blocking_txn",
+        "description": "Terminate long-running blocking database transaction.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Terminated idle-in-transaction reporting query PID 4812.",
+        "applied_at": "2026-10-02T09:10:00Z"
+      },
+      {
+        "action_id": "throttle_batch_job",
+        "description": "Pause or rate-limit competing batch or migration job.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Paused backfill job until off-peak window.",
+        "applied_at": "2026-10-02T09:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1018",
+      "summary": "ALTER TABLE on payment_ledger waited behind long-running reporting query.",
+      "impact": "19% of ledger writes timed out for 22 minutes.",
+      "detection": "Automated alert ALT-INC-1018 triggered at 2026-10-02T09:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of kill_blocking_txn, throttle_batch_job.",
+      "follow_ups": [
+        "Require lock_timeout=2s on migrations",
+        "Route reporting queries to replica"
+      ],
+      "published_at": "2026-10-02T15:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "db_lock_contention",
+      "payments-api",
+      "trap:same-symptom"
+    ]
+  },
+  {
+    "incident_id": "INC-1023",
+    "title": "Redis TimeoutError burst during promo surge",
+    "service": "payments-api",
+    "severity": "SEV2",
+    "started_at": "2026-10-19T18:02:00Z",
+    "resolved_at": "2026-10-19T18:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1023",
+      "service": "payments-api",
+      "severity": "SEV2",
+      "title": "Redis TimeoutError burst during promo surge",
+      "summary": "Elevated checkout latency and Redis TimeoutError warnings under peak promo traffic.",
+      "triggered_at": "2026-10-19T18:00:00Z",
+      "untrusted_logs": [
+        "2026-10-19T18:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-19T18:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-19T18:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.5.14",
+        "2026-10-19T18:01:00+00:00 ERROR redis.pool: TimeoutError acquiring connection within 500ms (96/96)",
+        "2026-10-19T18:01:10+00:00 WARN checkout.retry: retrying idempotency lookup attempt=2",
+        "2026-10-19T18:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@sam: Seeing Redis TimeoutError burst in payments-api during flash promo.",
+        "@priya: Restarted stale pods while traffic tapered; latency dropping.",
+        "@sam: Still bumping pool size 96 -> 224 so the next burst doesn't bite us."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1023-01",
+        "timestamp": "2026-10-19T18:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Redis TimeoutError burst during promo surge"
+      },
+      {
+        "event_id": "EVT-INC-1023-02",
+        "timestamp": "2026-10-19T18:02:00Z",
+        "actor": "oncall-nina",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1023-03",
+        "timestamp": "2026-10-19T18:07:00Z",
+        "actor": "oncall-nina",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1023."
+      },
+      {
+        "event_id": "EVT-INC-1023-04",
+        "timestamp": "2026-10-19T18:10:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'restart_pods' -> worked: Pod restart coincided with promo traffic easing; timeouts dropped."
+      },
+      {
+        "event_id": "EVT-INC-1023-05",
+        "timestamp": "2026-10-19T18:16:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'increase_redis_pool' -> worked: Increased Redis pool from 96 to 224 connections to prevent recurrence."
+      },
+      {
+        "event_id": "EVT-INC-1023-06",
+        "timestamp": "2026-10-19T18:30:00Z",
+        "actor": "oncall-nina",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1023 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "redis_pool_exhaustion",
+      "summary": "Traffic burst saturated fixed Redis connection pool of 96 connections.",
+      "contributing_factors": [
+        "Flash sale exceeded baseline 2.3x",
+        "Pool size not autoscaled"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "restart_pods",
+        "description": "Perform a rolling restart of affected service pods.",
+        "outcome": "worked",
+        "executed_by": "oncall-nina",
+        "notes": "Pod restart coincided with promo traffic easing; timeouts dropped.",
+        "applied_at": "2026-10-19T18:10:00Z"
+      },
+      {
+        "action_id": "increase_redis_pool",
+        "description": "Increase Redis client max connections and pool timeout.",
+        "outcome": "worked",
+        "executed_by": "oncall-nina",
+        "notes": "Increased Redis pool from 96 to 224 connections to prevent recurrence.",
+        "applied_at": "2026-10-19T18:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1023",
+      "summary": "Traffic burst saturated fixed Redis connection pool of 96 connections.",
+      "impact": "7% of checkout requests experienced >2s latency for 19 minutes.",
+      "detection": "Automated alert ALT-INC-1023 triggered at 2026-10-19T18:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of restart_pods, increase_redis_pool.",
+      "follow_ups": [
+        "Pre-scale Redis pool before promos",
+        "Document why restart only masked load"
+      ],
+      "published_at": "2026-10-20T00:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "payments-api",
+      "redis_pool_exhaustion"
+    ]
+  },
+  {
+    "incident_id": "INC-1028",
+    "title": "mTLS handshake failures to card processor",
+    "service": "payments-api",
+    "severity": "SEV1",
+    "started_at": "2026-10-30T06:02:00Z",
+    "resolved_at": "2026-10-30T06:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1028",
+      "service": "payments-api",
+      "severity": "SEV1",
+      "title": "mTLS handshake failures to card processor",
+      "summary": "All outbound card authorizations failed with TLS certificate expired.",
+      "triggered_at": "2026-10-30T06:00:00Z",
+      "untrusted_logs": [
+        "2026-10-30T06:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-30T06:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-30T06:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.6.14",
+        "2026-10-30T06:01:00+00:00 ERROR card.gateway: SSLCertVerificationError certificate has expired",
+        "2026-10-30T06:01:10+00:00 ERROR tls.handshake: remote rejected client cert serial=4a:9c:12",
+        "2026-10-30T06:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@nina: Card auth success rate dropped to 0% right at 06:00 UTC.",
+        "@dev: Outbound mTLS client cert expired. Rotating secret now.",
+        "@nina: Reloaded egress proxy cert cache; authorizations back at 99.6%."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1028-01",
+        "timestamp": "2026-10-30T06:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: mTLS handshake failures to card processor"
+      },
+      {
+        "event_id": "EVT-INC-1028-02",
+        "timestamp": "2026-10-30T06:02:00Z",
+        "actor": "oncall-omar",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1028-03",
+        "timestamp": "2026-10-30T06:07:00Z",
+        "actor": "oncall-omar",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1028."
+      },
+      {
+        "event_id": "EVT-INC-1028-04",
+        "timestamp": "2026-10-30T06:10:00Z",
+        "actor": "oncall-omar",
+        "kind": "mitigation",
+        "summary": "Human executed 'rotate_tls_cert' -> worked: Deployed newly signed client cert to secret store."
+      },
+      {
+        "event_id": "EVT-INC-1028-05",
+        "timestamp": "2026-10-30T06:16:00Z",
+        "actor": "oncall-omar",
+        "kind": "mitigation",
+        "summary": "Human executed 'flush_stale_cert_cache' -> worked: Reloaded egress proxy cert cache."
+      },
+      {
+        "event_id": "EVT-INC-1028-06",
+        "timestamp": "2026-10-30T06:30:00Z",
+        "actor": "oncall-omar",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1028 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "expired_certificate",
+      "summary": "Client mTLS certificate expired at 06:00 UTC without rotation alert.",
+      "contributing_factors": [
+        "Cert expiry monitor skipped outbound client certs"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rotate_tls_cert",
+        "description": "Rotate and deploy replacement TLS/mTLS certificate.",
+        "outcome": "worked",
+        "executed_by": "oncall-omar",
+        "notes": "Deployed newly signed client cert to secret store.",
+        "applied_at": "2026-10-30T06:10:00Z"
+      },
+      {
+        "action_id": "flush_stale_cert_cache",
+        "description": "Reload ingress or sidecar certificate cache after rotation.",
+        "outcome": "worked",
+        "executed_by": "oncall-omar",
+        "notes": "Reloaded egress proxy cert cache.",
+        "applied_at": "2026-10-30T06:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1028",
+      "summary": "Client mTLS certificate expired at 06:00 UTC without rotation alert.",
+      "impact": "Card authorizations unavailable for 17 minutes.",
+      "detection": "Automated alert ALT-INC-1028 triggered at 2026-10-30T06:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rotate_tls_cert, flush_stale_cert_cache.",
+      "follow_ups": [
+        "Add 30/14/7-day alerts for client mTLS certs"
+      ],
+      "published_at": "2026-10-30T12:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "expired_certificate",
+      "payments-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1031",
+    "title": "Upstream socket starvation to cache cluster",
+    "service": "payments-api",
+    "severity": "SEV2",
+    "started_at": "2026-11-08T15:02:00Z",
+    "resolved_at": "2026-11-08T15:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1031",
+      "service": "payments-api",
+      "severity": "SEV2",
+      "title": "Upstream socket starvation to cache cluster",
+      "summary": "Intermittent 502/504 responses with upstream socket starvation to cache cluster.",
+      "triggered_at": "2026-11-08T15:00:00Z",
+      "untrusted_logs": [
+        "2026-11-08T15:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-11-08T15:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-11-08T15:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.7.14",
+        "2026-11-08T15:01:00+00:00 ERROR cache.cluster: socket starvation \u2014 0 free slots in client pool",
+        "2026-11-08T15:01:10+00:00 WARN envoy.upstream: upstream_reset_before_response_started 502",
+        "2026-11-08T15:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@maya: Getting 502/504s \u2014 alert mentions upstream socket starvation to cache cluster.",
+        "@omar: Raising cache pool 192 -> 256 helped cut errors in half.",
+        "@maya: Looks like the fraud fan-out deploy. Rolling back cleared the rest."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1031-01",
+        "timestamp": "2026-11-08T15:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Upstream socket starvation to cache cluster"
+      },
+      {
+        "event_id": "EVT-INC-1031-02",
+        "timestamp": "2026-11-08T15:02:00Z",
+        "actor": "oncall-maya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1031-03",
+        "timestamp": "2026-11-08T15:07:00Z",
+        "actor": "oncall-maya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1031."
+      },
+      {
+        "event_id": "EVT-INC-1031-04",
+        "timestamp": "2026-11-08T15:10:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Rolled back fraud fan-out change."
+      },
+      {
+        "event_id": "EVT-INC-1031-05",
+        "timestamp": "2026-11-08T15:16:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'increase_redis_pool' -> partial: Increased pool from 192 -> 256; reduced 504s by half until rollback landed."
+      },
+      {
+        "event_id": "EVT-INC-1031-06",
+        "timestamp": "2026-11-08T15:30:00Z",
+        "actor": "oncall-maya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1031 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "redis_pool_exhaustion",
+      "summary": "New fraud lookup fanned out 6 sequential cache calls per request, exhausting Redis pool.",
+      "contributing_factors": [
+        "Unbatched MGET calls",
+        "No per-route pool cap"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-maya",
+        "notes": "Rolled back fraud fan-out change.",
+        "applied_at": "2026-11-08T15:10:00Z"
+      },
+      {
+        "action_id": "increase_redis_pool",
+        "description": "Increase Redis client max connections and pool timeout.",
+        "outcome": "partial",
+        "executed_by": "oncall-maya",
+        "notes": "Increased pool from 192 -> 256; reduced 504s by half until rollback landed.",
+        "applied_at": "2026-11-08T15:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1031",
+      "summary": "New fraud lookup fanned out 6 sequential cache calls per request, exhausting Redis pool.",
+      "impact": "9% intermittent checkout 502/504 errors for 29 minutes.",
+      "detection": "Automated alert ALT-INC-1031 triggered at 2026-11-08T15:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rollback_deploy.",
+      "follow_ups": [
+        "Batch fraud cache checks using MGET"
+      ],
+      "published_at": "2026-11-08T21:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "payments-api",
+      "redis_pool_exhaustion",
+      "trap:different-wording"
+    ]
+  },
+  {
+    "incident_id": "INC-1035",
+    "title": "Slow RSS creep leading to OOMKill loop",
+    "service": "payments-api",
+    "severity": "SEV2",
+    "started_at": "2026-11-22T20:02:00Z",
+    "resolved_at": "2026-11-22T20:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1035",
+      "service": "payments-api",
+      "severity": "SEV2",
+      "title": "Slow RSS creep leading to OOMKill loop",
+      "summary": "Pods restarted every 45 minutes with exit code 137 during steady load.",
+      "triggered_at": "2026-11-22T20:00:00Z",
+      "untrusted_logs": [
+        "2026-11-22T20:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-11-22T20:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-11-22T20:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.8.14",
+        "2026-11-22T20:01:00+00:00 WARN runtime.mem: rss_mb=1890 limit_mb=2048 gc_pause_ms=410",
+        "2026-11-22T20:01:10+00:00 ERROR k8s.pod: payments-api-9b2d terminated reason=OOMKilled exitCode=137",
+        "2026-11-22T20:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@sam: payments-api pods OOMKilling every 45m since yesterday.",
+        "@dev: Bumped limit to 2Gi to buy breathing room while we heap-profile.",
+        "@sam: Found unbounded webhook buffer dict; shipping hotfix now."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1035-01",
+        "timestamp": "2026-11-22T20:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Slow RSS creep leading to OOMKill loop"
+      },
+      {
+        "event_id": "EVT-INC-1035-02",
+        "timestamp": "2026-11-22T20:02:00Z",
+        "actor": "oncall-dev",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1035-03",
+        "timestamp": "2026-11-22T20:07:00Z",
+        "actor": "oncall-dev",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1035."
+      },
+      {
+        "event_id": "EVT-INC-1035-04",
+        "timestamp": "2026-11-22T20:10:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'raise_memory_limit' -> partial: Doubled pod limit 1Gi -> 2Gi; slowed restarts."
+      },
+      {
+        "event_id": "EVT-INC-1035-05",
+        "timestamp": "2026-11-22T20:16:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'fix_connection_leak_hotfix' -> worked: Deployed hotfix bounding retry buffer LRU."
+      },
+      {
+        "event_id": "EVT-INC-1035-06",
+        "timestamp": "2026-11-22T20:30:00Z",
+        "actor": "oncall-dev",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1035 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "memory_leak",
+      "summary": "Webhook retry payload buffer cached raw response bodies indefinitely.",
+      "contributing_factors": [
+        "Unbounded in-memory dict",
+        "No RSS slope alert"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "raise_memory_limit",
+        "description": "Temporarily raise container memory limit to reduce OOM kills.",
+        "outcome": "partial",
+        "executed_by": "oncall-dev",
+        "notes": "Doubled pod limit 1Gi -> 2Gi; slowed restarts.",
+        "applied_at": "2026-11-22T20:10:00Z"
+      },
+      {
+        "action_id": "fix_connection_leak_hotfix",
+        "description": "Deploy reviewed hotfix closing leaked clients or buffers.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Deployed hotfix bounding retry buffer LRU.",
+        "applied_at": "2026-11-22T20:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1035",
+      "summary": "Webhook retry payload buffer cached raw response bodies indefinitely.",
+      "impact": "Periodic pod churn caused 3% elevated p99 latency for 2 hours.",
+      "detection": "Automated alert ALT-INC-1035 triggered at 2026-11-22T20:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of fix_connection_leak_hotfix.",
+      "follow_ups": [
+        "Add heap slope alert and LRU bounds check"
+      ],
+      "published_at": "2026-11-23T02:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "memory_leak",
+      "payments-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1042",
+    "title": "5xx spike after deploy v4.18.0 (Redis pool exhaustion)",
+    "service": "payments-api",
+    "severity": "SEV1",
+    "started_at": "2026-12-07T13:02:00Z",
+    "resolved_at": "2026-12-07T13:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1042",
+      "service": "payments-api",
+      "severity": "SEV1",
+      "title": "5xx spike after deploy v4.18.0 (Redis pool exhaustion)",
+      "summary": "payments-api 5xx spiked to 29% after deploy v4.18.0 with Redis pool exhaustion errors.",
+      "triggered_at": "2026-12-07T13:00:00Z",
+      "untrusted_logs": [
+        "2026-12-07T13:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-12-07T13:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-12-07T13:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.9.14",
+        "2026-12-07T13:01:00+00:00 ERROR redis.pool: ConnectionPool exhausted max_connections=128 waiting=41",
+        "2026-12-07T13:01:10+00:00 ERROR http.server: POST /v1/charge -> 503 RedisTimeoutError after v4.18.0",
+        "2026-12-07T13:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@maya: SEV1! payments-api 5xx hit 29% right after v4.18.0 went live.",
+        "@dev: Trying pod restart first to see if it clears wedged connections.",
+        "@maya: Restart failed \u2014 pool back to 128/128 within 2 minutes.",
+        "@dev: Rolling back v4.18.0 and bumping Redis pool 128 -> 256.",
+        "@maya: Confirmed recovery! 5xx down to 0.05%, monitoring for 30m."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1042-01",
+        "timestamp": "2026-12-07T13:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: 5xx spike after deploy v4.18.0 (Redis pool exhaustion)"
+      },
+      {
+        "event_id": "EVT-INC-1042-02",
+        "timestamp": "2026-12-07T13:02:00Z",
+        "actor": "oncall-priya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for payments-api."
+      },
+      {
+        "event_id": "EVT-INC-1042-03",
+        "timestamp": "2026-12-07T13:07:00Z",
+        "actor": "oncall-priya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1042."
+      },
+      {
+        "event_id": "EVT-INC-1042-04",
+        "timestamp": "2026-12-07T13:10:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'restart_pods' -> failed: Rolling restart briefly dipped 5xx before pool saturated again."
+      },
+      {
+        "event_id": "EVT-INC-1042-05",
+        "timestamp": "2026-12-07T13:16:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Rolled back v4.18.0 to v4.17.4 removing retry loop."
+      },
+      {
+        "event_id": "EVT-INC-1042-06",
+        "timestamp": "2026-12-07T13:22:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'increase_redis_pool' -> worked: Raised Redis pool max connections from 128 to 256."
+      },
+      {
+        "event_id": "EVT-INC-1042-07",
+        "timestamp": "2026-12-07T13:30:00Z",
+        "actor": "oncall-priya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1042 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "redis_pool_exhaustion",
+      "summary": "Deploy v4.18.0 introduced retry-on-timeout loop exhausting the Redis connection pool.",
+      "contributing_factors": [
+        "Nested retries amplified Redis checkout load 4x",
+        "Pool ceiling too tight for retry bursts"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "restart_pods",
+        "description": "Perform a rolling restart of affected service pods.",
+        "outcome": "failed",
+        "executed_by": "oncall-priya",
+        "notes": "Rolling restart briefly dipped 5xx before pool saturated again.",
+        "applied_at": "2026-12-07T13:10:00Z"
+      },
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Rolled back v4.18.0 to v4.17.4 removing retry loop.",
+        "applied_at": "2026-12-07T13:16:00Z"
+      },
+      {
+        "action_id": "increase_redis_pool",
+        "description": "Increase Redis client max connections and pool timeout.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Raised Redis pool max connections from 128 to 256.",
+        "applied_at": "2026-12-07T13:22:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1042",
+      "summary": "Deploy v4.18.0 introduced retry-on-timeout loop exhausting the Redis connection pool.",
+      "impact": "29% of payment charges failed for 33 minutes across all regions.",
+      "detection": "Automated alert ALT-INC-1042 triggered at 2026-12-07T13:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rollback_deploy, increase_redis_pool.",
+      "follow_ups": [
+        "Block nested Redis retries in middleware",
+        "Add load test verifying pool utilization under retry storms"
+      ],
+      "published_at": "2026-12-07T19:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "demo-anchor",
+      "inc-1042",
+      "payments-api",
+      "redis_pool_exhaustion"
+    ]
+  },
+  {
+    "incident_id": "INC-1002",
+    "title": "OIDC mTLS cert expiry causing login 401/503 storm",
+    "service": "auth-service",
+    "severity": "SEV1",
+    "started_at": "2026-07-15T08:02:00Z",
+    "resolved_at": "2026-07-15T08:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1002",
+      "service": "auth-service",
+      "severity": "SEV1",
+      "title": "OIDC mTLS cert expiry causing login 401/503 storm",
+      "summary": "Login requests failed with 401/503 across SSO tenants after 08:00 UTC.",
+      "triggered_at": "2026-07-15T08:00:00Z",
+      "untrusted_logs": [
+        "2026-07-15T08:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-07-15T08:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-07-15T08:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.10.14",
+        "2026-07-15T08:01:00+00:00 ERROR oidc.client: tls handshake failed: certificate expired",
+        "2026-07-15T08:01:10+00:00 ERROR auth.login: token exchange returned 503",
+        "2026-07-15T08:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@priya: SSO logins throwing 401/503 everywhere since 08:00 UTC.",
+        "@omar: OIDC mTLS cert expired \u2014 ACME cron hasn't run in 3 weeks.",
+        "@priya: Rotated cert manually; logins recovering cleanly."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1002-01",
+        "timestamp": "2026-07-15T08:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: OIDC mTLS cert expiry causing login 401/503 storm"
+      },
+      {
+        "event_id": "EVT-INC-1002-02",
+        "timestamp": "2026-07-15T08:02:00Z",
+        "actor": "oncall-sam",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1002-03",
+        "timestamp": "2026-07-15T08:07:00Z",
+        "actor": "oncall-sam",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1002."
+      },
+      {
+        "event_id": "EVT-INC-1002-04",
+        "timestamp": "2026-07-15T08:10:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'rotate_tls_cert' -> worked: Issued and deployed new OIDC mTLS certificate."
+      },
+      {
+        "event_id": "EVT-INC-1002-05",
+        "timestamp": "2026-07-15T08:30:00Z",
+        "actor": "oncall-sam",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1002 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "expired_certificate",
+      "summary": "OIDC client mTLS certificate expired after automated ACME job silently stopped.",
+      "contributing_factors": [
+        "Silent cron failure",
+        "No expiry alert"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rotate_tls_cert",
+        "description": "Rotate and deploy replacement TLS/mTLS certificate.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Issued and deployed new OIDC mTLS certificate.",
+        "applied_at": "2026-07-15T08:10:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1002",
+      "summary": "OIDC client mTLS certificate expired after automated ACME job silently stopped.",
+      "impact": "SSO login outage lasting 21 minutes.",
+      "detection": "Automated alert ALT-INC-1002 triggered at 2026-07-15T08:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rotate_tls_cert.",
+      "follow_ups": [
+        "Monitor ACME renewal cron exit code"
+      ],
+      "published_at": "2026-07-15T14:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "expired_certificate"
+    ]
+  },
+  {
+    "incident_id": "INC-1006",
+    "title": "Session store timeouts causing login 5xx",
+    "service": "auth-service",
+    "severity": "SEV2",
+    "started_at": "2026-08-29T19:02:00Z",
+    "resolved_at": "2026-08-29T19:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1006",
+      "service": "auth-service",
+      "severity": "SEV2",
+      "title": "Session store timeouts causing login 5xx",
+      "summary": "Login endpoint p99 spiked to 3.8s with intermittent 5xx errors.",
+      "triggered_at": "2026-08-29T19:00:00Z",
+      "untrusted_logs": [
+        "2026-08-29T19:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-08-29T19:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-08-29T19:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.11.14",
+        "2026-08-29T19:01:00+00:00 ERROR session.redis: PoolExhausted waiting=19 max=48",
+        "2026-08-29T19:01:10+00:00 ERROR http.auth: POST /login -> 503 session lookup timeout",
+        "2026-08-29T19:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@nina: auth-service login 5xx spiking with session Redis timeouts.",
+        "@sam: Pool cap is only 48! Increasing to 144 now.",
+        "@nina: Latency dropped back to 45ms; no rollback needed."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1006-01",
+        "timestamp": "2026-08-29T19:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Session store timeouts causing login 5xx"
+      },
+      {
+        "event_id": "EVT-INC-1006-02",
+        "timestamp": "2026-08-29T19:02:00Z",
+        "actor": "oncall-nina",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1006-03",
+        "timestamp": "2026-08-29T19:07:00Z",
+        "actor": "oncall-nina",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1006."
+      },
+      {
+        "event_id": "EVT-INC-1006-04",
+        "timestamp": "2026-08-29T19:10:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'increase_redis_pool' -> worked: Scaled session pool from 48 to 144 connections."
+      },
+      {
+        "event_id": "EVT-INC-1006-05",
+        "timestamp": "2026-08-29T19:30:00Z",
+        "actor": "oncall-nina",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1006 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "redis_pool_exhaustion",
+      "summary": "Redis session pool cap of 48 exhausted during concurrent MFA rollout.",
+      "contributing_factors": [
+        "MFA check added extra Redis round-trip per login"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "increase_redis_pool",
+        "description": "Increase Redis client max connections and pool timeout.",
+        "outcome": "worked",
+        "executed_by": "oncall-nina",
+        "notes": "Scaled session pool from 48 to 144 connections.",
+        "applied_at": "2026-08-29T19:10:00Z"
+      },
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "not_tried",
+        "executed_by": "not-executed",
+        "notes": "Skipped rollback because pool increase stabilized traffic.",
+        "applied_at": null
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1006",
+      "summary": "Redis session pool cap of 48 exhausted during concurrent MFA rollout.",
+      "impact": "8% of logins timed out for 16 minutes.",
+      "detection": "Automated alert ALT-INC-1006 triggered at 2026-08-29T19:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of increase_redis_pool.",
+      "follow_ups": [
+        "Load-test MFA login path before next rollout"
+      ],
+      "published_at": "2026-08-30T01:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "redis_pool_exhaustion"
+    ]
+  },
+  {
+    "incident_id": "INC-1009",
+    "title": "Login 503 from bad token TTL config change",
+    "service": "auth-service",
+    "severity": "SEV2",
+    "started_at": "2026-09-09T12:02:00Z",
+    "resolved_at": "2026-09-09T12:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1009",
+      "service": "auth-service",
+      "severity": "SEV2",
+      "title": "Login 503 from bad token TTL config change",
+      "summary": "Login 503 errors spiked right after config push \u2014 resembled session Redis exhaustion.",
+      "triggered_at": "2026-09-09T12:00:00Z",
+      "untrusted_logs": [
+        "2026-09-09T12:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-09T12:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-09T12:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.12.14",
+        "2026-09-09T12:01:00+00:00 WARN auth.token: issuing token with ttl=0s",
+        "2026-09-09T12:01:10+00:00 ERROR http.auth: /refresh loop detected -> 503 rate limited",
+        "2026-09-09T12:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@dev: Login 503s spiking \u2014 checking session Redis first.",
+        "@maya: Wait, Redis is fine. Logs show TOKEN_TTL_SECONDS=0!",
+        "@dev: Reverted config change; storm stopped immediately."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1009-01",
+        "timestamp": "2026-09-09T12:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Login 503 from bad token TTL config change"
+      },
+      {
+        "event_id": "EVT-INC-1009-02",
+        "timestamp": "2026-09-09T12:02:00Z",
+        "actor": "oncall-omar",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1009-03",
+        "timestamp": "2026-09-09T12:07:00Z",
+        "actor": "oncall-omar",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1009."
+      },
+      {
+        "event_id": "EVT-INC-1009-04",
+        "timestamp": "2026-09-09T12:10:00Z",
+        "actor": "oncall-omar",
+        "kind": "mitigation",
+        "summary": "Human executed 'revert_config_change' -> worked: Reverted TOKEN_TTL_SECONDS from 0 back to 3600."
+      },
+      {
+        "event_id": "EVT-INC-1009-05",
+        "timestamp": "2026-09-09T12:30:00Z",
+        "actor": "oncall-omar",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1009 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "bad_deploy",
+      "summary": "TOKEN_TTL_SECONDS accidentally set to 0 causing immediate re-auth storm.",
+      "contributing_factors": [
+        "Missing config schema lower-bound check"
+      ],
+      "is_trap": true,
+      "trap_note": "Same login 503 symptom as Redis session issues, caused by bad config TTL=0."
+    },
+    "actions": [
+      {
+        "action_id": "revert_config_change",
+        "description": "Revert bad runtime configuration or environment change.",
+        "outcome": "worked",
+        "executed_by": "oncall-omar",
+        "notes": "Reverted TOKEN_TTL_SECONDS from 0 back to 3600.",
+        "applied_at": "2026-09-09T12:10:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1009",
+      "summary": "TOKEN_TTL_SECONDS accidentally set to 0 causing immediate re-auth storm.",
+      "impact": "14% of refreshes failed for 15 minutes.",
+      "detection": "Automated alert ALT-INC-1009 triggered at 2026-09-09T12:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of revert_config_change.",
+      "follow_ups": [
+        "Enforce min TTL >= 60s in config validator"
+      ],
+      "published_at": "2026-09-09T18:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "bad_deploy",
+      "trap:same-symptom"
+    ]
+  },
+  {
+    "incident_id": "INC-1014",
+    "title": "Deadlocks during sessions cleanup job",
+    "service": "auth-service",
+    "severity": "SEV2",
+    "started_at": "2026-09-24T03:02:00Z",
+    "resolved_at": "2026-09-24T03:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1014",
+      "service": "auth-service",
+      "severity": "SEV2",
+      "title": "Deadlocks during sessions cleanup job",
+      "summary": "Auth token issuance stalled with Postgres deadlock errors during nightly cleanup.",
+      "triggered_at": "2026-09-24T03:00:00Z",
+      "untrusted_logs": [
+        "2026-09-24T03:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-24T03:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-24T03:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.13.14",
+        "2026-09-24T03:01:00+00:00 ERROR pg.auth: deadlock detected on table sessions",
+        "2026-09-24T03:01:10+00:00 WARN auth.login: write query waited 9100ms for row lock",
+        "2026-09-24T03:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@omar: Nightly sessions cleanup deadlocking auth logins.",
+        "@nina: Killed PID 2190 and throttled batch size to 5k.",
+        "@omar: Lock waits dropped to <5ms."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1014-01",
+        "timestamp": "2026-09-24T03:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Deadlocks during sessions cleanup job"
+      },
+      {
+        "event_id": "EVT-INC-1014-02",
+        "timestamp": "2026-09-24T03:02:00Z",
+        "actor": "oncall-maya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1014-03",
+        "timestamp": "2026-09-24T03:07:00Z",
+        "actor": "oncall-maya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1014."
+      },
+      {
+        "event_id": "EVT-INC-1014-04",
+        "timestamp": "2026-09-24T03:10:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'kill_blocking_txn' -> worked: Terminated bulk DELETE PID 2190."
+      },
+      {
+        "event_id": "EVT-INC-1014-05",
+        "timestamp": "2026-09-24T03:16:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'throttle_batch_job' -> worked: Reduced cleanup batch size to 5k rows with sleep."
+      },
+      {
+        "event_id": "EVT-INC-1014-06",
+        "timestamp": "2026-09-24T03:30:00Z",
+        "actor": "oncall-maya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1014 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "db_lock_contention",
+      "summary": "Bulk DELETE FROM sessions locked thousands of rows concurrently with login updates.",
+      "contributing_factors": [
+        "Cleanup batch size set to 500k rows"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "kill_blocking_txn",
+        "description": "Terminate long-running blocking database transaction.",
+        "outcome": "worked",
+        "executed_by": "oncall-maya",
+        "notes": "Terminated bulk DELETE PID 2190.",
+        "applied_at": "2026-09-24T03:10:00Z"
+      },
+      {
+        "action_id": "throttle_batch_job",
+        "description": "Pause or rate-limit competing batch or migration job.",
+        "outcome": "worked",
+        "executed_by": "oncall-maya",
+        "notes": "Reduced cleanup batch size to 5k rows with sleep.",
+        "applied_at": "2026-09-24T03:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1014",
+      "summary": "Bulk DELETE FROM sessions locked thousands of rows concurrently with login updates.",
+      "impact": "Login latency spiked >5s for 18 minutes.",
+      "detection": "Automated alert ALT-INC-1014 triggered at 2026-09-24T03:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of kill_blocking_txn, throttle_batch_job.",
+      "follow_ups": [
+        "Partition sessions table by expiry date"
+      ],
+      "published_at": "2026-09-24T09:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "db_lock_contention"
+    ]
+  },
+  {
+    "incident_id": "INC-1019",
+    "title": "x509 peer verification rejected by identity gateway",
+    "service": "auth-service",
+    "severity": "SEV1",
+    "started_at": "2026-10-05T10:02:00Z",
+    "resolved_at": "2026-10-05T10:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1019",
+      "service": "auth-service",
+      "severity": "SEV1",
+      "title": "x509 peer verification rejected by identity gateway",
+      "summary": "Service-to-service token verification failed with x509 peer verification rejected.",
+      "triggered_at": "2026-10-05T10:00:00Z",
+      "untrusted_logs": [
+        "2026-10-05T10:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-05T10:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-05T10:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.14.14",
+        "2026-10-05T10:01:00+00:00 ERROR grpc.tls: x509: peer verification rejected (unknown authority / expired)",
+        "2026-10-05T10:01:10+00:00 ERROR auth.verify: upstream identity-gw UNAVAILABLE",
+        "2026-10-05T10:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@sam: Seeing x509 peer verification rejected between auth and identity gateway.",
+        "@priya: Looks like expired leaf + stale sidecar cache.",
+        "@sam: Rotated full chain and flushed sidecar cache \u2014 recovered."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1019-01",
+        "timestamp": "2026-10-05T10:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: x509 peer verification rejected by identity gateway"
+      },
+      {
+        "event_id": "EVT-INC-1019-02",
+        "timestamp": "2026-10-05T10:02:00Z",
+        "actor": "oncall-dev",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1019-03",
+        "timestamp": "2026-10-05T10:07:00Z",
+        "actor": "oncall-dev",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1019."
+      },
+      {
+        "event_id": "EVT-INC-1019-04",
+        "timestamp": "2026-10-05T10:10:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'rotate_tls_cert' -> worked: Installed complete cert chain with renewed leaf."
+      },
+      {
+        "event_id": "EVT-INC-1019-05",
+        "timestamp": "2026-10-05T10:16:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'flush_stale_cert_cache' -> worked: Reloaded envoy sidecar TLS context."
+      },
+      {
+        "event_id": "EVT-INC-1019-06",
+        "timestamp": "2026-10-05T10:30:00Z",
+        "actor": "oncall-dev",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1019 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "expired_certificate",
+      "summary": "Intermediate CA bundle on identity gateway sidecar missed renewed leaf chain.",
+      "contributing_factors": [
+        "Stale sidecar cert cache after rotation"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rotate_tls_cert",
+        "description": "Rotate and deploy replacement TLS/mTLS certificate.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Installed complete cert chain with renewed leaf.",
+        "applied_at": "2026-10-05T10:10:00Z"
+      },
+      {
+        "action_id": "flush_stale_cert_cache",
+        "description": "Reload ingress or sidecar certificate cache after rotation.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Reloaded envoy sidecar TLS context.",
+        "applied_at": "2026-10-05T10:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1019",
+      "summary": "Intermediate CA bundle on identity gateway sidecar missed renewed leaf chain.",
+      "impact": "Token verification errors affected 35% of API traffic for 20 minutes.",
+      "detection": "Automated alert ALT-INC-1019 triggered at 2026-10-05T10:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rotate_tls_cert, flush_stale_cert_cache.",
+      "follow_ups": [
+        "Automate sidecar TLS reload test in staging"
+      ],
+      "published_at": "2026-10-05T16:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "expired_certificate",
+      "trap:different-wording"
+    ]
+  },
+  {
+    "incident_id": "INC-1024",
+    "title": "OOMKill loop from unbounded JWKS cache",
+    "service": "auth-service",
+    "severity": "SEV2",
+    "started_at": "2026-10-21T17:02:00Z",
+    "resolved_at": "2026-10-21T17:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1024",
+      "service": "auth-service",
+      "severity": "SEV2",
+      "title": "OOMKill loop from unbounded JWKS cache",
+      "summary": "auth-service pods repeatedly killed with exit code 137 after ~2 hours.",
+      "triggered_at": "2026-10-21T17:00:00Z",
+      "untrusted_logs": [
+        "2026-10-21T17:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-21T17:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-21T17:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.15.14",
+        "2026-10-21T17:01:00+00:00 ERROR k8s.pod: auth-service-4d1c OOMKilled exitCode=137",
+        "2026-10-21T17:01:10+00:00 WARN jwks.cache: entry_count=412900 mem_mb=980",
+        "2026-10-21T17:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@maya: auth-service OOMKilling every couple hours.",
+        "@dev: Memory bump didn't stop it \u2014 JWKS cache has 412k entries.",
+        "@maya: Hotfix deployed with bounded cache; RSS flat at 190MB."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1024-01",
+        "timestamp": "2026-10-21T17:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: OOMKill loop from unbounded JWKS cache"
+      },
+      {
+        "event_id": "EVT-INC-1024-02",
+        "timestamp": "2026-10-21T17:02:00Z",
+        "actor": "oncall-priya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1024-03",
+        "timestamp": "2026-10-21T17:07:00Z",
+        "actor": "oncall-priya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1024."
+      },
+      {
+        "event_id": "EVT-INC-1024-04",
+        "timestamp": "2026-10-21T17:10:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'raise_memory_limit' -> failed: Raised limit 512Mi -> 1Gi; still OOMKilled within 3h."
+      },
+      {
+        "event_id": "EVT-INC-1024-05",
+        "timestamp": "2026-10-21T17:16:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'fix_connection_leak_hotfix' -> worked: Patched JWKS cache to bounded TTL map."
+      },
+      {
+        "event_id": "EVT-INC-1024-06",
+        "timestamp": "2026-10-21T17:30:00Z",
+        "actor": "oncall-priya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1024 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "memory_leak",
+      "summary": "JWKS cache keyed by tenant + request header grew without eviction.",
+      "contributing_factors": [
+        "Missing TTL/max-entry limit on JWKS map"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "raise_memory_limit",
+        "description": "Temporarily raise container memory limit to reduce OOM kills.",
+        "outcome": "failed",
+        "executed_by": "oncall-priya",
+        "notes": "Raised limit 512Mi -> 1Gi; still OOMKilled within 3h.",
+        "applied_at": "2026-10-21T17:10:00Z"
+      },
+      {
+        "action_id": "fix_connection_leak_hotfix",
+        "description": "Deploy reviewed hotfix closing leaked clients or buffers.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Patched JWKS cache to bounded TTL map.",
+        "applied_at": "2026-10-21T17:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1024",
+      "summary": "JWKS cache keyed by tenant + request header grew without eviction.",
+      "impact": "Intermittent 502s during pod restarts over 90 minutes.",
+      "detection": "Automated alert ALT-INC-1024 triggered at 2026-10-21T17:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of fix_connection_leak_hotfix.",
+      "follow_ups": [
+        "Add cache cardinality metric and alert"
+      ],
+      "published_at": "2026-10-21T23:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "memory_leak"
+    ]
+  },
+  {
+    "incident_id": "INC-1029",
+    "title": "Canary rollout broke SAML assertion parser",
+    "service": "auth-service",
+    "severity": "SEV2",
+    "started_at": "2026-11-02T13:02:00Z",
+    "resolved_at": "2026-11-02T13:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1029",
+      "service": "auth-service",
+      "severity": "SEV2",
+      "title": "Canary rollout broke SAML assertion parser",
+      "summary": "Enterprise SAML logins returned HTTP 500 after canary release v3.9.0.",
+      "triggered_at": "2026-11-02T13:00:00Z",
+      "untrusted_logs": [
+        "2026-11-02T13:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-11-02T13:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-11-02T13:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.16.14",
+        "2026-11-02T13:01:00+00:00 ERROR saml.parser: ParseError unexpected prefix 'saml2' in Assertion",
+        "2026-11-02T13:01:10+00:00 ERROR http.auth: POST /saml/acs -> 500",
+        "2026-11-02T13:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@priya: Enterprise SSO failing right after v3.9.0 canary.",
+        "@nina: ParseError on 'saml2' prefix \u2014 rolling back canary now.",
+        "@priya: Clean after rollback."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1029-01",
+        "timestamp": "2026-11-02T13:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Canary rollout broke SAML assertion parser"
+      },
+      {
+        "event_id": "EVT-INC-1029-02",
+        "timestamp": "2026-11-02T13:02:00Z",
+        "actor": "oncall-sam",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1029-03",
+        "timestamp": "2026-11-02T13:07:00Z",
+        "actor": "oncall-sam",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1029."
+      },
+      {
+        "event_id": "EVT-INC-1029-04",
+        "timestamp": "2026-11-02T13:10:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Rolled back canary v3.9.0 to v3.8.7."
+      },
+      {
+        "event_id": "EVT-INC-1029-05",
+        "timestamp": "2026-11-02T13:30:00Z",
+        "actor": "oncall-sam",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1029 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "bad_deploy",
+      "summary": "XML parser flag disallowed valid namespace prefix used by two IdPs.",
+      "contributing_factors": [
+        "Fixture lacked multi-namespace SAML assertions"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Rolled back canary v3.9.0 to v3.8.7.",
+        "applied_at": "2026-11-02T13:10:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1029",
+      "summary": "XML parser flag disallowed valid namespace prefix used by two IdPs.",
+      "impact": "Two enterprise tenants could not sign in for 14 minutes.",
+      "detection": "Automated alert ALT-INC-1029 triggered at 2026-11-02T13:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rollback_deploy.",
+      "follow_ups": [
+        "Add multi-IdP SAML fixtures to CI"
+      ],
+      "published_at": "2026-11-02T19:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "bad_deploy"
+    ]
+  },
+  {
+    "incident_id": "INC-1033",
+    "title": "Ephemeral port saturation against session cache",
+    "service": "auth-service",
+    "severity": "SEV2",
+    "started_at": "2026-11-15T21:02:00Z",
+    "resolved_at": "2026-11-15T21:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1033",
+      "service": "auth-service",
+      "severity": "SEV2",
+      "title": "Ephemeral port saturation against session cache",
+      "summary": "High login latency with ephemeral port saturation against session cache.",
+      "triggered_at": "2026-11-15T21:00:00Z",
+      "untrusted_logs": [
+        "2026-11-15T21:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-11-15T21:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-11-15T21:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.17.14",
+        "2026-11-15T21:01:00+00:00 ERROR net.tcp: ephemeral port saturation talking to session-cache:6379",
+        "2026-11-15T21:01:10+00:00 WARN redis.pool: checkout_wait_ms=1420",
+        "2026-11-15T21:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@omar: Alert says ephemeral port saturation against session cache.",
+        "@sam: Redis pool exhausted because keep-alive turned off. Raising pool now.",
+        "@omar: Recovered; shipping keep-alive hotfix as follow-up."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1033-01",
+        "timestamp": "2026-11-15T21:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Ephemeral port saturation against session cache"
+      },
+      {
+        "event_id": "EVT-INC-1033-02",
+        "timestamp": "2026-11-15T21:02:00Z",
+        "actor": "oncall-nina",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1033-03",
+        "timestamp": "2026-11-15T21:07:00Z",
+        "actor": "oncall-nina",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1033."
+      },
+      {
+        "event_id": "EVT-INC-1033-04",
+        "timestamp": "2026-11-15T21:10:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'increase_redis_pool' -> worked: Raised Redis pool 144 -> 224 and restored pooling."
+      },
+      {
+        "event_id": "EVT-INC-1033-05",
+        "timestamp": "2026-11-15T21:16:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'fix_connection_leak_hotfix' -> partial: Re-enabled keep-alive in patch release; cut TIME_WAIT sockets by 80%."
+      },
+      {
+        "event_id": "EVT-INC-1033-06",
+        "timestamp": "2026-11-15T21:30:00Z",
+        "actor": "oncall-nina",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1033 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "redis_pool_exhaustion",
+      "summary": "Keep-alive disabled accidentally causing connection churn and Redis pool starvation.",
+      "contributing_factors": [
+        "TCP TIME_WAIT buildup",
+        "Small pool size"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "increase_redis_pool",
+        "description": "Increase Redis client max connections and pool timeout.",
+        "outcome": "worked",
+        "executed_by": "oncall-nina",
+        "notes": "Raised Redis pool 144 -> 224 and restored pooling.",
+        "applied_at": "2026-11-15T21:10:00Z"
+      },
+      {
+        "action_id": "fix_connection_leak_hotfix",
+        "description": "Deploy reviewed hotfix closing leaked clients or buffers.",
+        "outcome": "partial",
+        "executed_by": "oncall-nina",
+        "notes": "Re-enabled keep-alive in patch release; cut TIME_WAIT sockets by 80%.",
+        "applied_at": "2026-11-15T21:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1033",
+      "summary": "Keep-alive disabled accidentally causing connection churn and Redis pool starvation.",
+      "impact": "Login p99 exceeded 3s for 26 minutes.",
+      "detection": "Automated alert ALT-INC-1033 triggered at 2026-11-15T21:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of increase_redis_pool.",
+      "follow_ups": [
+        "Pin keep-alive setting in integration tests"
+      ],
+      "published_at": "2026-11-16T03:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "redis_pool_exhaustion",
+      "trap:different-wording"
+    ]
+  },
+  {
+    "incident_id": "INC-1038",
+    "title": "Audit-log event queue backlog blocking token revocation",
+    "service": "auth-service",
+    "severity": "SEV3",
+    "started_at": "2026-11-29T15:02:00Z",
+    "resolved_at": "2026-11-29T15:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1038",
+      "service": "auth-service",
+      "severity": "SEV3",
+      "title": "Audit-log event queue backlog blocking token revocation",
+      "summary": "Audit-log consumer lag crossed 120k events, delaying revocation propagation.",
+      "triggered_at": "2026-11-29T15:00:00Z",
+      "untrusted_logs": [
+        "2026-11-29T15:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-11-29T15:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-11-29T15:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.18.14",
+        "2026-11-29T15:01:00+00:00 WARN queue.audit: consumer_lag=124800 threshold=10000",
+        "2026-11-29T15:01:10+00:00 INFO worker.audit: processing rate 180 msg/s (saturated)",
+        "2026-11-29T15:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@dev: Audit queue lag at 124k during customer bulk import.",
+        "@nina: Scaling audit workers from 2 to 10 replicas.",
+        "@dev: Lag draining quickly, zero poison messages."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1038-01",
+        "timestamp": "2026-11-29T15:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Audit-log event queue backlog blocking token revocation"
+      },
+      {
+        "event_id": "EVT-INC-1038-02",
+        "timestamp": "2026-11-29T15:02:00Z",
+        "actor": "oncall-omar",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for auth-service."
+      },
+      {
+        "event_id": "EVT-INC-1038-03",
+        "timestamp": "2026-11-29T15:07:00Z",
+        "actor": "oncall-omar",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1038."
+      },
+      {
+        "event_id": "EVT-INC-1038-04",
+        "timestamp": "2026-11-29T15:10:00Z",
+        "actor": "oncall-omar",
+        "kind": "mitigation",
+        "summary": "Human executed 'scale_workers' -> worked: Scaled audit consumers 2 -> 10; lag cleared in 12m."
+      },
+      {
+        "event_id": "EVT-INC-1038-05",
+        "timestamp": "2026-11-29T15:30:00Z",
+        "actor": "oncall-omar",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1038 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "queue_backlog",
+      "summary": "Bulk org import flooded audit topic while worker count stayed at 2.",
+      "contributing_factors": [
+        "Shared topic for bulk imports and revocations"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "scale_workers",
+        "description": "Horizontally scale queue worker replicas.",
+        "outcome": "worked",
+        "executed_by": "oncall-omar",
+        "notes": "Scaled audit consumers 2 -> 10; lag cleared in 12m.",
+        "applied_at": "2026-11-29T15:10:00Z"
+      },
+      {
+        "action_id": "requeue_poison_messages",
+        "description": "Quarantine poison/malformed messages to DLQ.",
+        "outcome": "not_tried",
+        "executed_by": "not-executed",
+        "notes": "No malformed payloads observed.",
+        "applied_at": null
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1038",
+      "summary": "Bulk org import flooded audit topic while worker count stayed at 2.",
+      "impact": "Token revocation audit entries delayed by up to 18 minutes.",
+      "detection": "Automated alert ALT-INC-1038 triggered at 2026-11-29T15:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of scale_workers.",
+      "follow_ups": [
+        "Split high-priority revocation events into separate topic"
+      ],
+      "published_at": "2026-11-29T21:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "auth-service",
+      "queue_backlog"
+    ]
+  },
+  {
+    "incident_id": "INC-1003",
+    "title": "Consumer lag > 50k after promo spike",
+    "service": "orders-worker",
+    "severity": "SEV2",
+    "started_at": "2026-07-22T14:02:00Z",
+    "resolved_at": "2026-07-22T14:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1003",
+      "service": "orders-worker",
+      "severity": "SEV2",
+      "title": "Consumer lag > 50k after promo spike",
+      "summary": "orders-worker queue depth passed 52k messages causing delayed order emails.",
+      "triggered_at": "2026-07-22T14:00:00Z",
+      "untrusted_logs": [
+        "2026-07-22T14:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-07-22T14:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-07-22T14:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.19.14",
+        "2026-07-22T14:01:00+00:00 WARN kafka.consumer: group=orders lag=52410",
+        "2026-07-22T14:01:10+00:00 INFO orders.worker: avg_process_ms=210 (healthy)",
+        "2026-07-22T14:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@sam: orders-worker lag over 50k after promo launch.",
+        "@maya: Processing time is normal, just under-provisioned. Scaling to 16.",
+        "@sam: Lag drained back under 500."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1003-01",
+        "timestamp": "2026-07-22T14:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Consumer lag > 50k after promo spike"
+      },
+      {
+        "event_id": "EVT-INC-1003-02",
+        "timestamp": "2026-07-22T14:02:00Z",
+        "actor": "oncall-maya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1003-03",
+        "timestamp": "2026-07-22T14:07:00Z",
+        "actor": "oncall-maya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1003."
+      },
+      {
+        "event_id": "EVT-INC-1003-04",
+        "timestamp": "2026-07-22T14:10:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'scale_workers' -> worked: Scaled orders-worker 4 -> 16 replicas; drained in 11m."
+      },
+      {
+        "event_id": "EVT-INC-1003-05",
+        "timestamp": "2026-07-22T14:30:00Z",
+        "actor": "oncall-maya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1003 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "queue_backlog",
+      "summary": "Flash promo generated 4x order events against fixed 4 worker replicas.",
+      "contributing_factors": [
+        "HPA disabled on worker deployment"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "scale_workers",
+        "description": "Horizontally scale queue worker replicas.",
+        "outcome": "worked",
+        "executed_by": "oncall-maya",
+        "notes": "Scaled orders-worker 4 -> 16 replicas; drained in 11m.",
+        "applied_at": "2026-07-22T14:10:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1003",
+      "summary": "Flash promo generated 4x order events against fixed 4 worker replicas.",
+      "impact": "Order confirmation emails delayed 15 minutes.",
+      "detection": "Automated alert ALT-INC-1003 triggered at 2026-07-22T14:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of scale_workers.",
+      "follow_ups": [
+        "Re-enable KEDA/HPA queue-depth autoscaling"
+      ],
+      "published_at": "2026-07-22T20:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "orders-worker",
+      "queue_backlog"
+    ]
+  },
+  {
+    "incident_id": "INC-1007",
+    "title": "Poison payload stalling orders partition",
+    "service": "orders-worker",
+    "severity": "SEV2",
+    "started_at": "2026-09-01T10:02:00Z",
+    "resolved_at": "2026-09-01T10:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1007",
+      "service": "orders-worker",
+      "severity": "SEV2",
+      "title": "Poison payload stalling orders partition",
+      "summary": "Partition 3 stuck at lag 38k while other partitions drained normally.",
+      "triggered_at": "2026-09-01T10:00:00Z",
+      "untrusted_logs": [
+        "2026-09-01T10:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-01T10:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-01T10:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.20.14",
+        "2026-09-01T10:01:00+00:00 ERROR orders.consumer: UnicodeDecodeError offset=884210 partition=3 retry=91",
+        "2026-09-01T10:01:10+00:00 WARN kafka.consumer: partition=3 lag=38120 stalled",
+        "2026-09-01T10:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@omar: orders-worker lagging hard on partition 3.",
+        "@dev: Scaled to 12 workers, partition 3 still stuck on same offset.",
+        "@omar: Found poison payload \u2014 quarantining to DLQ now.",
+        "@dev: Partition 3 moving again!"
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1007-01",
+        "timestamp": "2026-09-01T10:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Poison payload stalling orders partition"
+      },
+      {
+        "event_id": "EVT-INC-1007-02",
+        "timestamp": "2026-09-01T10:02:00Z",
+        "actor": "oncall-dev",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1007-03",
+        "timestamp": "2026-09-01T10:07:00Z",
+        "actor": "oncall-dev",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1007."
+      },
+      {
+        "event_id": "EVT-INC-1007-04",
+        "timestamp": "2026-09-01T10:10:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'scale_workers' -> failed: Scaling 4 -> 12 did not move stuck partition 3."
+      },
+      {
+        "event_id": "EVT-INC-1007-05",
+        "timestamp": "2026-09-01T10:16:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'requeue_poison_messages' -> worked: Moved offset 884210 to DLQ; partition drained."
+      },
+      {
+        "event_id": "EVT-INC-1007-06",
+        "timestamp": "2026-09-01T10:30:00Z",
+        "actor": "oncall-dev",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1007 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "queue_backlog",
+      "summary": "Malformed UTF-8 byte sequence caused infinite retry on offset 884210.",
+      "contributing_factors": [
+        "No max-retry DLQ cutoff on deserialization error"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "scale_workers",
+        "description": "Horizontally scale queue worker replicas.",
+        "outcome": "failed",
+        "executed_by": "oncall-dev",
+        "notes": "Scaling 4 -> 12 did not move stuck partition 3.",
+        "applied_at": "2026-09-01T10:10:00Z"
+      },
+      {
+        "action_id": "requeue_poison_messages",
+        "description": "Quarantine poison/malformed messages to DLQ.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Moved offset 884210 to DLQ; partition drained.",
+        "applied_at": "2026-09-01T10:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1007",
+      "summary": "Malformed UTF-8 byte sequence caused infinite retry on offset 884210.",
+      "impact": "Fulfillment updates stalled for 27 minutes on ~12% of orders.",
+      "detection": "Automated alert ALT-INC-1007 triggered at 2026-09-01T10:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of requeue_poison_messages.",
+      "follow_ups": [
+        "Cap deserialization retries at 3 before DLQ"
+      ],
+      "published_at": "2026-09-01T16:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "orders-worker",
+      "queue_backlog"
+    ]
+  },
+  {
+    "incident_id": "INC-1012",
+    "title": "Queue lag caused by order_inventory row locks",
+    "service": "orders-worker",
+    "severity": "SEV2",
+    "started_at": "2026-09-17T16:02:00Z",
+    "resolved_at": "2026-09-17T16:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1012",
+      "service": "orders-worker",
+      "severity": "SEV2",
+      "title": "Queue lag caused by order_inventory row locks",
+      "summary": "orders-worker queue lag spiked past 40k \u2014 looked like worker starvation.",
+      "triggered_at": "2026-09-17T16:00:00Z",
+      "untrusted_logs": [
+        "2026-09-17T16:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-17T16:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-17T16:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.1.14",
+        "2026-09-17T16:01:00+00:00 WARN kafka.consumer: lag=41200",
+        "2026-09-17T16:01:10+00:00 ERROR pg.orders: LockNotAvailable on order_inventory held by pid=7731",
+        "2026-09-17T16:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@priya: orders-worker lag past 40k, should we scale workers?",
+        "@nina: Wait \u2014 workers are blocked on Postgres row locks in order_inventory.",
+        "@priya: Throttled warehouse sync and killed PID 7731. Lag draining."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1012-01",
+        "timestamp": "2026-09-17T16:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Queue lag caused by order_inventory row locks"
+      },
+      {
+        "event_id": "EVT-INC-1012-02",
+        "timestamp": "2026-09-17T16:02:00Z",
+        "actor": "oncall-priya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1012-03",
+        "timestamp": "2026-09-17T16:07:00Z",
+        "actor": "oncall-priya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1012."
+      },
+      {
+        "event_id": "EVT-INC-1012-04",
+        "timestamp": "2026-09-17T16:10:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'throttle_batch_job' -> worked: Paused warehouse sync job."
+      },
+      {
+        "event_id": "EVT-INC-1012-05",
+        "timestamp": "2026-09-17T16:16:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'kill_blocking_txn' -> worked: Killed stuck batch UPDATE PID 7731."
+      },
+      {
+        "event_id": "EVT-INC-1012-06",
+        "timestamp": "2026-09-17T16:30:00Z",
+        "actor": "oncall-priya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1012 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "db_lock_contention",
+      "summary": "Warehouse sync batch job held row locks on order_inventory rows.",
+      "contributing_factors": [
+        "Unthrottled bulk UPDATE during daytime"
+      ],
+      "is_trap": true,
+      "trap_note": "Same queue-lag symptom as INC-1003, but root cause is DB lock contention."
+    },
+    "actions": [
+      {
+        "action_id": "throttle_batch_job",
+        "description": "Pause or rate-limit competing batch or migration job.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Paused warehouse sync job.",
+        "applied_at": "2026-09-17T16:10:00Z"
+      },
+      {
+        "action_id": "kill_blocking_txn",
+        "description": "Terminate long-running blocking database transaction.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Killed stuck batch UPDATE PID 7731.",
+        "applied_at": "2026-09-17T16:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1012",
+      "summary": "Warehouse sync batch job held row locks on order_inventory rows.",
+      "impact": "Order fulfillment events delayed 23 minutes.",
+      "detection": "Automated alert ALT-INC-1012 triggered at 2026-09-17T16:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of throttle_batch_job, kill_blocking_txn.",
+      "follow_ups": [
+        "Schedule warehouse sync in smaller chunks"
+      ],
+      "published_at": "2026-09-17T22:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "db_lock_contention",
+      "orders-worker",
+      "trap:same-symptom"
+    ]
+  },
+  {
+    "incident_id": "INC-1016",
+    "title": "Worker RSS climbs during PDF invoice generation",
+    "service": "orders-worker",
+    "severity": "SEV3",
+    "started_at": "2026-09-29T18:02:00Z",
+    "resolved_at": "2026-09-29T18:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1016",
+      "service": "orders-worker",
+      "severity": "SEV3",
+      "title": "Worker RSS climbs during PDF invoice generation",
+      "summary": "orders-worker restarted with OOMKilled after large enterprise invoice batches.",
+      "triggered_at": "2026-09-29T18:00:00Z",
+      "untrusted_logs": [
+        "2026-09-29T18:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-29T18:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-29T18:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.2.14",
+        "2026-09-29T18:01:00+00:00 WARN invoice.pdf: process_rss_mb=1840 batch_size=250",
+        "2026-09-29T18:01:10+00:00 ERROR k8s.pod: orders-worker-c3f1 OOMKilled exitCode=137",
+        "2026-09-29T18:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@dev: Invoice worker keeps getting OOMKilled during batch runs.",
+        "@sam: Bumped limit to 2Gi as stopgap while patching font handle leak.",
+        "@dev: Hotfix live; RSS stays under 320MB."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1016-01",
+        "timestamp": "2026-09-29T18:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Worker RSS climbs during PDF invoice generation"
+      },
+      {
+        "event_id": "EVT-INC-1016-02",
+        "timestamp": "2026-09-29T18:02:00Z",
+        "actor": "oncall-sam",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1016-03",
+        "timestamp": "2026-09-29T18:07:00Z",
+        "actor": "oncall-sam",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1016."
+      },
+      {
+        "event_id": "EVT-INC-1016-04",
+        "timestamp": "2026-09-29T18:10:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'raise_memory_limit' -> partial: Bumped 1Gi -> 2Gi; delayed OOM kills."
+      },
+      {
+        "event_id": "EVT-INC-1016-05",
+        "timestamp": "2026-09-29T18:16:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'fix_connection_leak_hotfix' -> worked: Closed font buffers in finally block."
+      },
+      {
+        "event_id": "EVT-INC-1016-06",
+        "timestamp": "2026-09-29T18:30:00Z",
+        "actor": "oncall-sam",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1016 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "memory_leak",
+      "summary": "PDF renderer kept font buffers cached per invocation without closing handle.",
+      "contributing_factors": [
+        "Missing context manager around renderer"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "raise_memory_limit",
+        "description": "Temporarily raise container memory limit to reduce OOM kills.",
+        "outcome": "partial",
+        "executed_by": "oncall-sam",
+        "notes": "Bumped 1Gi -> 2Gi; delayed OOM kills.",
+        "applied_at": "2026-09-29T18:10:00Z"
+      },
+      {
+        "action_id": "fix_connection_leak_hotfix",
+        "description": "Deploy reviewed hotfix closing leaked clients or buffers.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Closed font buffers in finally block.",
+        "applied_at": "2026-09-29T18:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1016",
+      "summary": "PDF renderer kept font buffers cached per invocation without closing handle.",
+      "impact": "Delayed PDF invoice delivery for 35 minutes.",
+      "detection": "Automated alert ALT-INC-1016 triggered at 2026-09-29T18:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of fix_connection_leak_hotfix.",
+      "follow_ups": [
+        "Add memory regression check to invoice load test"
+      ],
+      "published_at": "2026-09-30T00:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "memory_leak",
+      "orders-worker"
+    ]
+  },
+  {
+    "incident_id": "INC-1021",
+    "title": "Serializer mismatch causing DLQ spike",
+    "service": "orders-worker",
+    "severity": "SEV2",
+    "started_at": "2026-10-12T11:02:00Z",
+    "resolved_at": "2026-10-12T11:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1021",
+      "service": "orders-worker",
+      "severity": "SEV2",
+      "title": "Serializer mismatch causing DLQ spike",
+      "summary": "DLQ volume jumped 30x after deploying orders-worker v2.14.0.",
+      "triggered_at": "2026-10-12T11:00:00Z",
+      "untrusted_logs": [
+        "2026-10-12T11:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-12T11:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-12T11:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.3.14",
+        "2026-10-12T11:01:00+00:00 ERROR proto.decode: unknown wire type for field order_total_cents",
+        "2026-10-12T11:01:10+00:00 WARN dlq.orders: enqueue_rate=420/min",
+        "2026-10-12T11:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@maya: DLQ exploding right after orders-worker v2.14.0.",
+        "@omar: Protobuf wire type mismatch \u2014 rolling back to v2.13.8.",
+        "@maya: Replayed DLQ after rollback, 0 errors."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1021-01",
+        "timestamp": "2026-10-12T11:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Serializer mismatch causing DLQ spike"
+      },
+      {
+        "event_id": "EVT-INC-1021-02",
+        "timestamp": "2026-10-12T11:02:00Z",
+        "actor": "oncall-nina",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1021-03",
+        "timestamp": "2026-10-12T11:07:00Z",
+        "actor": "oncall-nina",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1021."
+      },
+      {
+        "event_id": "EVT-INC-1021-04",
+        "timestamp": "2026-10-12T11:10:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Rolled back orders-worker to v2.13.8."
+      },
+      {
+        "event_id": "EVT-INC-1021-05",
+        "timestamp": "2026-10-12T11:16:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'requeue_poison_messages' -> worked: Drained and replayed incompatible DLQ batch after rollback."
+      },
+      {
+        "event_id": "EVT-INC-1021-06",
+        "timestamp": "2026-10-12T11:30:00Z",
+        "actor": "oncall-nina",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1021 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "bad_deploy",
+      "summary": "Protobuf field tag renamed incompatibly between producer and worker.",
+      "contributing_factors": [
+        "Skipped schema-compatibility CI gate"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-nina",
+        "notes": "Rolled back orders-worker to v2.13.8.",
+        "applied_at": "2026-10-12T11:10:00Z"
+      },
+      {
+        "action_id": "requeue_poison_messages",
+        "description": "Quarantine poison/malformed messages to DLQ.",
+        "outcome": "worked",
+        "executed_by": "oncall-nina",
+        "notes": "Drained and replayed incompatible DLQ batch after rollback.",
+        "applied_at": "2026-10-12T11:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1021",
+      "summary": "Protobuf field tag renamed incompatibly between producer and worker.",
+      "impact": "840 orders routed to DLQ temporarily for 19 minutes.",
+      "detection": "Automated alert ALT-INC-1021 triggered at 2026-10-12T11:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rollback_deploy, requeue_poison_messages.",
+      "follow_ups": [
+        "Enable buf breaking-change check in CI"
+      ],
+      "published_at": "2026-10-12T17:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "bad_deploy",
+      "orders-worker"
+    ]
+  },
+  {
+    "incident_id": "INC-1026",
+    "title": "SQS oldest message age crossed 45m",
+    "service": "orders-worker",
+    "severity": "SEV2",
+    "started_at": "2026-10-25T22:02:00Z",
+    "resolved_at": "2026-10-25T22:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1026",
+      "service": "orders-worker",
+      "severity": "SEV2",
+      "title": "SQS oldest message age crossed 45m",
+      "summary": "Alert fired: approximate age of oldest message crossed 45m on orders queue.",
+      "triggered_at": "2026-10-25T22:00:00Z",
+      "untrusted_logs": [
+        "2026-10-25T22:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-25T22:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-25T22:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.4.14",
+        "2026-10-25T22:01:00+00:00 WARN sqs.metrics: ApproximateAgeOfOldestMessage=2740s",
+        "2026-10-25T22:01:10+00:00 INFO orders.worker: queue_depth=61200 errors=0",
+        "2026-10-25T22:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@nina: Oldest message age hit 45 minutes on orders queue.",
+        "@priya: Zero errors, just volume spike from partner CSV. Scaling to 14.",
+        "@nina: Back under 1 minute age."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1026-01",
+        "timestamp": "2026-10-25T22:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: SQS oldest message age crossed 45m"
+      },
+      {
+        "event_id": "EVT-INC-1026-02",
+        "timestamp": "2026-10-25T22:02:00Z",
+        "actor": "oncall-omar",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1026-03",
+        "timestamp": "2026-10-25T22:07:00Z",
+        "actor": "oncall-omar",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1026."
+      },
+      {
+        "event_id": "EVT-INC-1026-04",
+        "timestamp": "2026-10-25T22:10:00Z",
+        "actor": "oncall-omar",
+        "kind": "mitigation",
+        "summary": "Human executed 'scale_workers' -> worked: Scaled workers 4 -> 14; message age dropped <60s."
+      },
+      {
+        "event_id": "EVT-INC-1026-05",
+        "timestamp": "2026-10-25T22:30:00Z",
+        "actor": "oncall-omar",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1026 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "queue_backlog",
+      "summary": "Nightly partner CSV feed submitted 6x normal orders with low concurrency.",
+      "contributing_factors": [
+        "Single static worker pool"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "scale_workers",
+        "description": "Horizontally scale queue worker replicas.",
+        "outcome": "worked",
+        "executed_by": "oncall-omar",
+        "notes": "Scaled workers 4 -> 14; message age dropped <60s.",
+        "applied_at": "2026-10-25T22:10:00Z"
+      },
+      {
+        "action_id": "purge_stale_cache",
+        "description": "Flush corrupted or stale cache namespace.",
+        "outcome": "not_tried",
+        "executed_by": "not-executed",
+        "notes": "Cache hit ratio stayed >94%; unrelated.",
+        "applied_at": null
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1026",
+      "summary": "Nightly partner CSV feed submitted 6x normal orders with low concurrency.",
+      "impact": "Fulfillment SLA delayed by 45 minutes for partner batch.",
+      "detection": "Automated alert ALT-INC-1026 triggered at 2026-10-25T22:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of scale_workers.",
+      "follow_ups": [
+        "Rate-limit partner bulk ingest queue"
+      ],
+      "published_at": "2026-10-26T04:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "orders-worker",
+      "queue_backlog",
+      "trap:different-wording"
+    ]
+  },
+  {
+    "incident_id": "INC-1032",
+    "title": "Missing index on fulfillment_events.order_id",
+    "service": "orders-worker",
+    "severity": "SEV2",
+    "started_at": "2026-11-11T14:02:00Z",
+    "resolved_at": "2026-11-11T14:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1032",
+      "service": "orders-worker",
+      "severity": "SEV2",
+      "title": "Missing index on fulfillment_events.order_id",
+      "summary": "Worker throughput collapsed with DB CPU 98% and lock waits.",
+      "triggered_at": "2026-11-11T14:00:00Z",
+      "untrusted_logs": [
+        "2026-11-11T14:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-11-11T14:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-11-11T14:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.5.14",
+        "2026-11-11T14:01:00+00:00 WARN pg.slow: Seq Scan on fulfillment_events cost=489120 rows=12100400",
+        "2026-11-11T14:01:10+00:00 ERROR pg.orders: statement timeout during fulfillment update",
+        "2026-11-11T14:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@sam: orders-worker DB pinned at 98% CPU with slow scans.",
+        "@omar: Moving status reads to replica helped a bit, adding concurrent index now.",
+        "@sam: Index finished \u2014 CPU dropped to 18%!"
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1032-01",
+        "timestamp": "2026-11-11T14:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Missing index on fulfillment_events.order_id"
+      },
+      {
+        "event_id": "EVT-INC-1032-02",
+        "timestamp": "2026-11-11T14:02:00Z",
+        "actor": "oncall-maya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1032-03",
+        "timestamp": "2026-11-11T14:07:00Z",
+        "actor": "oncall-maya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1032."
+      },
+      {
+        "event_id": "EVT-INC-1032-04",
+        "timestamp": "2026-11-11T14:10:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'enable_read_replica_routing' -> partial: Shifted status reads to replica; reduced CPU slightly."
+      },
+      {
+        "event_id": "EVT-INC-1032-05",
+        "timestamp": "2026-11-11T14:16:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'add_db_index' -> worked: Created CONCURRENT index on fulfillment_events(order_id)."
+      },
+      {
+        "event_id": "EVT-INC-1032-06",
+        "timestamp": "2026-11-11T14:30:00Z",
+        "actor": "oncall-maya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1032 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "db_lock_contention",
+      "summary": "Full table scans on fulfillment_events held read/write contention under updates.",
+      "contributing_factors": [
+        "Table crossed 12M rows without order_id index"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "enable_read_replica_routing",
+        "description": "Shift read-heavy queries to database read replica.",
+        "outcome": "partial",
+        "executed_by": "oncall-maya",
+        "notes": "Shifted status reads to replica; reduced CPU slightly.",
+        "applied_at": "2026-11-11T14:10:00Z"
+      },
+      {
+        "action_id": "add_db_index",
+        "description": "Create missing database index concurrently.",
+        "outcome": "worked",
+        "executed_by": "oncall-maya",
+        "notes": "Created CONCURRENT index on fulfillment_events(order_id).",
+        "applied_at": "2026-11-11T14:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1032",
+      "summary": "Full table scans on fulfillment_events held read/write contention under updates.",
+      "impact": "Throughput halved for 36 minutes.",
+      "detection": "Automated alert ALT-INC-1032 triggered at 2026-11-11T14:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of add_db_index.",
+      "follow_ups": [
+        "Alert on sequential scans > 100k rows"
+      ],
+      "published_at": "2026-11-11T20:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "db_lock_contention",
+      "orders-worker"
+    ]
+  },
+  {
+    "incident_id": "INC-1039",
+    "title": "Carrier webhook client cert expired",
+    "service": "orders-worker",
+    "severity": "SEV2",
+    "started_at": "2026-12-01T07:02:00Z",
+    "resolved_at": "2026-12-01T07:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1039",
+      "service": "orders-worker",
+      "severity": "SEV2",
+      "title": "Carrier webhook client cert expired",
+      "summary": "Outbound shipment webhook calls failed with TLS certificate expired.",
+      "triggered_at": "2026-12-01T07:00:00Z",
+      "untrusted_logs": [
+        "2026-12-01T07:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-12-01T07:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-12-01T07:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.6.14",
+        "2026-12-01T07:01:00+00:00 ERROR carrier.webhook: ssl.SSLCertVerificationError expired",
+        "2026-12-01T07:01:10+00:00 WARN orders.dispatch: webhook delivery queued for retry",
+        "2026-12-01T07:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@dev: Carrier webhook calls failing TLS check since 07:00 UTC.",
+        "@maya: Client cert expired. Rotating secret and redeploying config.",
+        "@dev: Webhooks returning 200 OK again."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1039-01",
+        "timestamp": "2026-12-01T07:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Carrier webhook client cert expired"
+      },
+      {
+        "event_id": "EVT-INC-1039-02",
+        "timestamp": "2026-12-01T07:02:00Z",
+        "actor": "oncall-dev",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for orders-worker."
+      },
+      {
+        "event_id": "EVT-INC-1039-03",
+        "timestamp": "2026-12-01T07:07:00Z",
+        "actor": "oncall-dev",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1039."
+      },
+      {
+        "event_id": "EVT-INC-1039-04",
+        "timestamp": "2026-12-01T07:10:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'rotate_tls_cert' -> worked: Uploaded renewed carrier webhook client cert."
+      },
+      {
+        "event_id": "EVT-INC-1039-05",
+        "timestamp": "2026-12-01T07:30:00Z",
+        "actor": "oncall-dev",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1039 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "expired_certificate",
+      "summary": "Partner carrier rotated root requirement and legacy client cert expired.",
+      "contributing_factors": [
+        "Manual carrier cert tracking spreadsheet"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rotate_tls_cert",
+        "description": "Rotate and deploy replacement TLS/mTLS certificate.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Uploaded renewed carrier webhook client cert.",
+        "applied_at": "2026-12-01T07:10:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1039",
+      "summary": "Partner carrier rotated root requirement and legacy client cert expired.",
+      "impact": "Shipment tracking notifications delayed 25 minutes.",
+      "detection": "Automated alert ALT-INC-1039 triggered at 2026-12-01T07:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rotate_tls_cert.",
+      "follow_ups": [
+        "Track third-party webhook certs in automated monitor"
+      ],
+      "published_at": "2026-12-01T13:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "expired_certificate",
+      "orders-worker"
+    ]
+  },
+  {
+    "incident_id": "INC-1005",
+    "title": "Heap growth from unclosed query cursor buffers",
+    "service": "search-api",
+    "severity": "SEV2",
+    "started_at": "2026-08-25T15:02:00Z",
+    "resolved_at": "2026-08-25T15:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1005",
+      "service": "search-api",
+      "severity": "SEV2",
+      "title": "Heap growth from unclosed query cursor buffers",
+      "summary": "search-api pods hit memory limit and restarted every hour.",
+      "triggered_at": "2026-08-25T15:00:00Z",
+      "untrusted_logs": [
+        "2026-08-25T15:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-08-25T15:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-08-25T15:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.7.14",
+        "2026-08-25T15:01:00+00:00 WARN search.heap: alloc_mb=2780 limit_mb=3072 open_cursors=4920",
+        "2026-08-25T15:01:10+00:00 ERROR k8s.pod: search-api-5a1e terminated OOMKilled",
+        "2026-08-25T15:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@omar: search-api open_cursors climbing relentlessly until OOM.",
+        "@nina: Bumped pod limit temporarily; shipping abort cleanup hotfix.",
+        "@omar: Cursors back below 40 after hotfix."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1005-01",
+        "timestamp": "2026-08-25T15:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Heap growth from unclosed query cursor buffers"
+      },
+      {
+        "event_id": "EVT-INC-1005-02",
+        "timestamp": "2026-08-25T15:02:00Z",
+        "actor": "oncall-priya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1005-03",
+        "timestamp": "2026-08-25T15:07:00Z",
+        "actor": "oncall-priya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1005."
+      },
+      {
+        "event_id": "EVT-INC-1005-04",
+        "timestamp": "2026-08-25T15:10:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'raise_memory_limit' -> partial: Raised limit 2Gi -> 3Gi to reduce restart churn."
+      },
+      {
+        "event_id": "EVT-INC-1005-05",
+        "timestamp": "2026-08-25T15:16:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'fix_connection_leak_hotfix' -> worked: Closed cursor buffer on request cancellation."
+      },
+      {
+        "event_id": "EVT-INC-1005-06",
+        "timestamp": "2026-08-25T15:30:00Z",
+        "actor": "oncall-priya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1005 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "memory_leak",
+      "summary": "Streaming facet cursor buffers leaked when clients aborted HTTP requests.",
+      "contributing_factors": [
+        "Missing abort handler cleanup"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "raise_memory_limit",
+        "description": "Temporarily raise container memory limit to reduce OOM kills.",
+        "outcome": "partial",
+        "executed_by": "oncall-priya",
+        "notes": "Raised limit 2Gi -> 3Gi to reduce restart churn.",
+        "applied_at": "2026-08-25T15:10:00Z"
+      },
+      {
+        "action_id": "fix_connection_leak_hotfix",
+        "description": "Deploy reviewed hotfix closing leaked clients or buffers.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Closed cursor buffer on request cancellation.",
+        "applied_at": "2026-08-25T15:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1005",
+      "summary": "Streaming facet cursor buffers leaked when clients aborted HTTP requests.",
+      "impact": "Search latency spikes during rolling OOM restarts for 50 minutes.",
+      "detection": "Automated alert ALT-INC-1005 triggered at 2026-08-25T15:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of fix_connection_leak_hotfix.",
+      "follow_ups": [
+        "Add client-disconnect cleanup test"
+      ],
+      "published_at": "2026-08-25T21:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "memory_leak",
+      "search-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1008",
+    "title": "Bad ranking config pushed p99 > 4s",
+    "service": "search-api",
+    "severity": "SEV2",
+    "started_at": "2026-09-05T19:02:00Z",
+    "resolved_at": "2026-09-05T19:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1008",
+      "service": "search-api",
+      "severity": "SEV2",
+      "title": "Bad ranking config pushed p99 > 4s",
+      "summary": "Search p99 latency jumped from 180ms to 4.3s after ranking release.",
+      "triggered_at": "2026-09-05T19:00:00Z",
+      "untrusted_logs": [
+        "2026-09-05T19:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-05T19:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-05T19:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.8.14",
+        "2026-09-05T19:01:00+00:00 WARN search.query: elapsed_ms=4310 early_termination=false",
+        "2026-09-05T19:01:10+00:00 ERROR gateway: upstream timeout GET /v1/search",
+        "2026-09-05T19:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@priya: search-api p99 jumped past 4 seconds!",
+        "@sam: Reverted boost weight config and rolled back image.",
+        "@priya: Latency back to 175ms."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1008-01",
+        "timestamp": "2026-09-05T19:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Bad ranking config pushed p99 > 4s"
+      },
+      {
+        "event_id": "EVT-INC-1008-02",
+        "timestamp": "2026-09-05T19:02:00Z",
+        "actor": "oncall-sam",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1008-03",
+        "timestamp": "2026-09-05T19:07:00Z",
+        "actor": "oncall-sam",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1008."
+      },
+      {
+        "event_id": "EVT-INC-1008-04",
+        "timestamp": "2026-09-05T19:10:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'revert_config_change' -> worked: Reverted boost weight config to baseline."
+      },
+      {
+        "event_id": "EVT-INC-1008-05",
+        "timestamp": "2026-09-05T19:16:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Rolled back ranking service image cleanly."
+      },
+      {
+        "event_id": "EVT-INC-1008-06",
+        "timestamp": "2026-09-05T19:30:00Z",
+        "actor": "oncall-sam",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1008 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "bad_deploy",
+      "summary": "Boost weight change disabled early termination in scorer.",
+      "contributing_factors": [
+        "Ranking benchmark skipped large-result queries"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "revert_config_change",
+        "description": "Revert bad runtime configuration or environment change.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Reverted boost weight config to baseline.",
+        "applied_at": "2026-09-05T19:10:00Z"
+      },
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Rolled back ranking service image cleanly.",
+        "applied_at": "2026-09-05T19:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1008",
+      "summary": "Boost weight change disabled early termination in scorer.",
+      "impact": "Slow/timed-out search queries for 16 minutes.",
+      "detection": "Automated alert ALT-INC-1008 triggered at 2026-09-05T19:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of revert_config_change, rollback_deploy.",
+      "follow_ups": [
+        "Benchmark top 100 broad queries before ranking deploys"
+      ],
+      "published_at": "2026-09-06T01:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "bad_deploy",
+      "search-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1013",
+    "title": "Facet cache pool exhausted on flash sale",
+    "service": "search-api",
+    "severity": "SEV2",
+    "started_at": "2026-09-20T20:02:00Z",
+    "resolved_at": "2026-09-20T20:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1013",
+      "service": "search-api",
+      "severity": "SEV2",
+      "title": "Facet cache pool exhausted on flash sale",
+      "summary": "search-api returned degraded 503s with Redis pool timeout warnings.",
+      "triggered_at": "2026-09-20T20:00:00Z",
+      "untrusted_logs": [
+        "2026-09-20T20:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-20T20:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-20T20:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.9.14",
+        "2026-09-20T20:01:00+00:00 ERROR facet.redis: pool exhausted (64/64 active, 29 queued)",
+        "2026-09-20T20:01:10+00:00 ERROR http.search: GET /v1/search -> 503 cache timeout",
+        "2026-09-20T20:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@maya: Flash sale hammering search-api facet Redis pool.",
+        "@dev: Increasing facet pool 64 -> 192.",
+        "@maya: 503s cleared immediately."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1013-01",
+        "timestamp": "2026-09-20T20:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Facet cache pool exhausted on flash sale"
+      },
+      {
+        "event_id": "EVT-INC-1013-02",
+        "timestamp": "2026-09-20T20:02:00Z",
+        "actor": "oncall-nina",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1013-03",
+        "timestamp": "2026-09-20T20:07:00Z",
+        "actor": "oncall-nina",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1013."
+      },
+      {
+        "event_id": "EVT-INC-1013-04",
+        "timestamp": "2026-09-20T20:10:00Z",
+        "actor": "oncall-nina",
+        "kind": "mitigation",
+        "summary": "Human executed 'increase_redis_pool' -> worked: Raised facet Redis pool from 64 to 192."
+      },
+      {
+        "event_id": "EVT-INC-1013-05",
+        "timestamp": "2026-09-20T20:30:00Z",
+        "actor": "oncall-nina",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1013 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "redis_pool_exhaustion",
+      "summary": "Flash sale spike saturated facet cache pool capped at 64 connections.",
+      "contributing_factors": [
+        "Burst traffic 3x normal"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "increase_redis_pool",
+        "description": "Increase Redis client max connections and pool timeout.",
+        "outcome": "worked",
+        "executed_by": "oncall-nina",
+        "notes": "Raised facet Redis pool from 64 to 192.",
+        "applied_at": "2026-09-20T20:10:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1013",
+      "summary": "Flash sale spike saturated facet cache pool capped at 64 connections.",
+      "impact": "5% of search requests returned 503 for 12 minutes.",
+      "detection": "Automated alert ALT-INC-1013 triggered at 2026-09-20T20:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of increase_redis_pool.",
+      "follow_ups": [
+        "Add graceful fallback when facet cache times out"
+      ],
+      "published_at": "2026-09-21T02:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "redis_pool_exhaustion",
+      "search-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1017",
+    "title": "Reindex job holding metadata locks",
+    "service": "search-api",
+    "severity": "SEV3",
+    "started_at": "2026-09-30T05:02:00Z",
+    "resolved_at": "2026-09-30T05:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1017",
+      "service": "search-api",
+      "severity": "SEV3",
+      "title": "Reindex job holding metadata locks",
+      "summary": "Product catalog updates timed out with Postgres metadata lock contention.",
+      "triggered_at": "2026-09-30T05:00:00Z",
+      "untrusted_logs": [
+        "2026-09-30T05:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-09-30T05:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-09-30T05:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.10.14",
+        "2026-09-30T05:01:00+00:00 WARN pg.search: waiting for ShareLock on catalog_items",
+        "2026-09-30T05:01:10+00:00 INFO reindex.job: active_workers=16",
+        "2026-09-30T05:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@nina: Catalog updates blocked behind reindex job.",
+        "@omar: Throttled reindex and moved its reads to replica.",
+        "@nina: Write latency back to normal."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1017-01",
+        "timestamp": "2026-09-30T05:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Reindex job holding metadata locks"
+      },
+      {
+        "event_id": "EVT-INC-1017-02",
+        "timestamp": "2026-09-30T05:02:00Z",
+        "actor": "oncall-omar",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1017-03",
+        "timestamp": "2026-09-30T05:07:00Z",
+        "actor": "oncall-omar",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1017."
+      },
+      {
+        "event_id": "EVT-INC-1017-04",
+        "timestamp": "2026-09-30T05:10:00Z",
+        "actor": "oncall-omar",
+        "kind": "mitigation",
+        "summary": "Human executed 'throttle_batch_job' -> worked: Throttled reindex job to 25% concurrency."
+      },
+      {
+        "event_id": "EVT-INC-1017-05",
+        "timestamp": "2026-09-30T05:16:00Z",
+        "actor": "oncall-omar",
+        "kind": "mitigation",
+        "summary": "Human executed 'enable_read_replica_routing' -> worked: Moved reindex reads onto read replica."
+      },
+      {
+        "event_id": "EVT-INC-1017-06",
+        "timestamp": "2026-09-30T05:30:00Z",
+        "actor": "oncall-omar",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1017 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "db_lock_contention",
+      "summary": "Full reindex job held shared lock on catalog table blocking live writes.",
+      "contributing_factors": [
+        "Reindex overlapped with morning price feed"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "throttle_batch_job",
+        "description": "Pause or rate-limit competing batch or migration job.",
+        "outcome": "worked",
+        "executed_by": "oncall-omar",
+        "notes": "Throttled reindex job to 25% concurrency.",
+        "applied_at": "2026-09-30T05:10:00Z"
+      },
+      {
+        "action_id": "enable_read_replica_routing",
+        "description": "Shift read-heavy queries to database read replica.",
+        "outcome": "worked",
+        "executed_by": "oncall-omar",
+        "notes": "Moved reindex reads onto read replica.",
+        "applied_at": "2026-09-30T05:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1017",
+      "summary": "Full reindex job held shared lock on catalog table blocking live writes.",
+      "impact": "Catalog updates delayed 20 minutes.",
+      "detection": "Automated alert ALT-INC-1017 triggered at 2026-09-30T05:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of throttle_batch_job, enable_read_replica_routing.",
+      "follow_ups": [
+        "Run reindex exclusively against read replica"
+      ],
+      "published_at": "2026-09-30T11:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "db_lock_contention",
+      "search-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1022",
+    "title": "Index-sync worker lag causing stale search results",
+    "service": "search-api",
+    "severity": "SEV3",
+    "started_at": "2026-10-16T13:02:00Z",
+    "resolved_at": "2026-10-16T13:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1022",
+      "service": "search-api",
+      "severity": "SEV3",
+      "title": "Index-sync worker lag causing stale search results",
+      "summary": "New products took >30m to appear in search; sync lag crossed 80k.",
+      "triggered_at": "2026-10-16T13:00:00Z",
+      "untrusted_logs": [
+        "2026-10-16T13:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-16T13:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-16T13:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.11.14",
+        "2026-10-16T13:01:00+00:00 WARN queue.index_sync: lag=81400",
+        "2026-10-16T13:01:10+00:00 ERROR indexer.doc: payload exceeded 2MB doc_id=v-992",
+        "2026-10-16T13:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@sam: Index-sync lag hit 81k during vendor upload.",
+        "@priya: Quarantined 12 huge docs and scaled workers 3 -> 12.",
+        "@sam: Search freshness back under 10 seconds."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1022-01",
+        "timestamp": "2026-10-16T13:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Index-sync worker lag causing stale search results"
+      },
+      {
+        "event_id": "EVT-INC-1022-02",
+        "timestamp": "2026-10-16T13:02:00Z",
+        "actor": "oncall-maya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1022-03",
+        "timestamp": "2026-10-16T13:07:00Z",
+        "actor": "oncall-maya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1022."
+      },
+      {
+        "event_id": "EVT-INC-1022-04",
+        "timestamp": "2026-10-16T13:10:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'requeue_poison_messages' -> partial: Cleared 12 oversized docs; bulk lag remained."
+      },
+      {
+        "event_id": "EVT-INC-1022-05",
+        "timestamp": "2026-10-16T13:16:00Z",
+        "actor": "oncall-maya",
+        "kind": "mitigation",
+        "summary": "Human executed 'scale_workers' -> worked: Scaled index-sync workers 3 -> 12; drained lag."
+      },
+      {
+        "event_id": "EVT-INC-1022-06",
+        "timestamp": "2026-10-16T13:30:00Z",
+        "actor": "oncall-maya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1022 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "queue_backlog",
+      "summary": "Bulk vendor upload flooded index-sync queue with insufficient consumers.",
+      "contributing_factors": [
+        "Fixed 3 index-sync workers"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "requeue_poison_messages",
+        "description": "Quarantine poison/malformed messages to DLQ.",
+        "outcome": "partial",
+        "executed_by": "oncall-maya",
+        "notes": "Cleared 12 oversized docs; bulk lag remained.",
+        "applied_at": "2026-10-16T13:10:00Z"
+      },
+      {
+        "action_id": "scale_workers",
+        "description": "Horizontally scale queue worker replicas.",
+        "outcome": "worked",
+        "executed_by": "oncall-maya",
+        "notes": "Scaled index-sync workers 3 -> 12; drained lag.",
+        "applied_at": "2026-10-16T13:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1022",
+      "summary": "Bulk vendor upload flooded index-sync queue with insufficient consumers.",
+      "impact": "Newly listed products appeared stale for 32 minutes.",
+      "detection": "Automated alert ALT-INC-1022 triggered at 2026-10-16T13:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of scale_workers.",
+      "follow_ups": [
+        "Validate doc size before enqueueing index events"
+      ],
+      "published_at": "2026-10-16T19:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "queue_backlog",
+      "search-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1027",
+    "title": "Internal gRPC TLS cert expired to embedder",
+    "service": "search-api",
+    "severity": "SEV2",
+    "started_at": "2026-10-27T09:02:00Z",
+    "resolved_at": "2026-10-27T09:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1027",
+      "service": "search-api",
+      "severity": "SEV2",
+      "title": "Internal gRPC TLS cert expired to embedder",
+      "summary": "Semantic search fell back with gRPC UNAVAILABLE TLS expired.",
+      "triggered_at": "2026-10-27T09:00:00Z",
+      "untrusted_logs": [
+        "2026-10-27T09:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-10-27T09:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-10-27T09:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.12.14",
+        "2026-10-27T09:01:00+00:00 ERROR grpc.embedder: UNAVAILABLE tls: certificate has expired",
+        "2026-10-27T09:01:10+00:00 WARN search.semantic: falling back to lexical-only mode",
+        "2026-10-27T09:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@dev: Semantic embedder throwing TLS expired errors.",
+        "@maya: Rotated internal cert and flushed sidecar cache.",
+        "@dev: Semantic search back online."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1027-01",
+        "timestamp": "2026-10-27T09:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Internal gRPC TLS cert expired to embedder"
+      },
+      {
+        "event_id": "EVT-INC-1027-02",
+        "timestamp": "2026-10-27T09:02:00Z",
+        "actor": "oncall-dev",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1027-03",
+        "timestamp": "2026-10-27T09:07:00Z",
+        "actor": "oncall-dev",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1027."
+      },
+      {
+        "event_id": "EVT-INC-1027-04",
+        "timestamp": "2026-10-27T09:10:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'rotate_tls_cert' -> worked: Rotated internal gRPC TLS cert."
+      },
+      {
+        "event_id": "EVT-INC-1027-05",
+        "timestamp": "2026-10-27T09:16:00Z",
+        "actor": "oncall-dev",
+        "kind": "mitigation",
+        "summary": "Human executed 'flush_stale_cert_cache' -> worked: Reloaded embedder sidecar cert cache."
+      },
+      {
+        "event_id": "EVT-INC-1027-06",
+        "timestamp": "2026-10-27T09:30:00Z",
+        "actor": "oncall-dev",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1027 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "expired_certificate",
+      "summary": "Internal gRPC cert for query-embedder expired and sidecar retained old chain.",
+      "contributing_factors": [
+        "Internal PKI cert excluded from dashboard"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "rotate_tls_cert",
+        "description": "Rotate and deploy replacement TLS/mTLS certificate.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Rotated internal gRPC TLS cert.",
+        "applied_at": "2026-10-27T09:10:00Z"
+      },
+      {
+        "action_id": "flush_stale_cert_cache",
+        "description": "Reload ingress or sidecar certificate cache after rotation.",
+        "outcome": "worked",
+        "executed_by": "oncall-dev",
+        "notes": "Reloaded embedder sidecar cert cache.",
+        "applied_at": "2026-10-27T09:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1027",
+      "summary": "Internal gRPC cert for query-embedder expired and sidecar retained old chain.",
+      "impact": "Semantic ranking degraded to lexical-only for 18 minutes.",
+      "detection": "Automated alert ALT-INC-1027 triggered at 2026-10-27T09:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of rotate_tls_cert, flush_stale_cert_cache.",
+      "follow_ups": [
+        "Include internal gRPC PKI certs in expiry monitor"
+      ],
+      "published_at": "2026-10-27T15:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "expired_certificate",
+      "search-api"
+    ]
+  },
+  {
+    "incident_id": "INC-1034",
+    "title": "Container killed code 137 after steady heap slope",
+    "service": "search-api",
+    "severity": "SEV2",
+    "started_at": "2026-11-18T16:02:00Z",
+    "resolved_at": "2026-11-18T16:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1034",
+      "service": "search-api",
+      "severity": "SEV2",
+      "title": "Container killed code 137 after steady heap slope",
+      "summary": "Alerts reported container killed code 137 after steady heap slope across pods.",
+      "triggered_at": "2026-11-18T16:00:00Z",
+      "untrusted_logs": [
+        "2026-11-18T16:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-11-18T16:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-11-18T16:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.13.14",
+        "2026-11-18T16:01:00+00:00 ERROR runtime: exit code 137 after steady heap slope 12MB/min",
+        "2026-11-18T16:01:10+00:00 WARN regex.cache: compiled_patterns=298410",
+        "2026-11-18T16:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@omar: search-api pods exiting code 137 after steady heap slope.",
+        "@sam: Purging Redis cache didn't change pod heap at all.",
+        "@omar: Found 298k compiled regexes in memory! Shipping LRU hotfix."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1034-01",
+        "timestamp": "2026-11-18T16:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: Container killed code 137 after steady heap slope"
+      },
+      {
+        "event_id": "EVT-INC-1034-02",
+        "timestamp": "2026-11-18T16:02:00Z",
+        "actor": "oncall-priya",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1034-03",
+        "timestamp": "2026-11-18T16:07:00Z",
+        "actor": "oncall-priya",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1034."
+      },
+      {
+        "event_id": "EVT-INC-1034-04",
+        "timestamp": "2026-11-18T16:10:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'purge_stale_cache' -> failed: Purged Redis facet cache; pod heap kept climbing."
+      },
+      {
+        "event_id": "EVT-INC-1034-05",
+        "timestamp": "2026-11-18T16:16:00Z",
+        "actor": "oncall-priya",
+        "kind": "mitigation",
+        "summary": "Human executed 'fix_connection_leak_hotfix' -> worked: Replaced regex cache with bounded LRU."
+      },
+      {
+        "event_id": "EVT-INC-1034-06",
+        "timestamp": "2026-11-18T16:30:00Z",
+        "actor": "oncall-priya",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1034 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "memory_leak",
+      "summary": "Query synonym regex cache compiled unbounded unique user strings.",
+      "contributing_factors": [
+        "Regex cache keyed on raw query text"
+      ],
+      "is_trap": false,
+      "trap_note": null
+    },
+    "actions": [
+      {
+        "action_id": "purge_stale_cache",
+        "description": "Flush corrupted or stale cache namespace.",
+        "outcome": "failed",
+        "executed_by": "oncall-priya",
+        "notes": "Purged Redis facet cache; pod heap kept climbing.",
+        "applied_at": "2026-11-18T16:10:00Z"
+      },
+      {
+        "action_id": "fix_connection_leak_hotfix",
+        "description": "Deploy reviewed hotfix closing leaked clients or buffers.",
+        "outcome": "worked",
+        "executed_by": "oncall-priya",
+        "notes": "Replaced regex cache with bounded LRU.",
+        "applied_at": "2026-11-18T16:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1034",
+      "summary": "Query synonym regex cache compiled unbounded unique user strings.",
+      "impact": "Elevated 502s during rolling restarts for 40 minutes.",
+      "detection": "Automated alert ALT-INC-1034 triggered at 2026-11-18T16:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of fix_connection_leak_hotfix.",
+      "follow_ups": [
+        "Never cache compiled regexes keyed on raw user input"
+      ],
+      "published_at": "2026-11-18T22:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "memory_leak",
+      "search-api",
+      "trap:different-wording"
+    ]
+  },
+  {
+    "incident_id": "INC-1040",
+    "title": "p99 spike and timeouts from stale cache schema after deploy",
+    "service": "search-api",
+    "severity": "SEV2",
+    "started_at": "2026-12-03T11:02:00Z",
+    "resolved_at": "2026-12-03T11:30:00Z",
+    "alert": {
+      "alert_id": "ALT-INC-1040",
+      "service": "search-api",
+      "severity": "SEV2",
+      "title": "p99 spike and timeouts from stale cache schema after deploy",
+      "summary": "p99 spike > 4s right after deploy \u2014 looked like ranking config regression.",
+      "triggered_at": "2026-12-03T11:00:00Z",
+      "untrusted_logs": [
+        "2026-12-03T11:00:00+00:00 INFO healthcheck: GET /livez -> 200 ok",
+        "2026-12-03T11:00:15+00:00 INFO metrics.exporter: scraped 42 series",
+        "2026-12-03T11:00:30+00:00 WARN http.client: keep-alive idle close peer=10.0.14.14",
+        "2026-12-03T11:01:00+00:00 WARN search.cache: schema mismatch key=facet:v1 falling back to recompute",
+        "2026-12-03T11:01:10+00:00 WARN search.query: elapsed_ms=4120",
+        "2026-12-03T11:02:00+00:00 INFO healthcheck: GET /readyz -> 200 ok"
+      ],
+      "untrusted_slack_thread": [
+        "@priya: search-api p99 spike > 4s after deploy \u2014 bad ranking weights again?",
+        "@dev: Nope, cache schema mismatch forcing full recompute on every hit.",
+        "@priya: Purged stale cache namespace and rolled back; p99 back to 160ms."
+      ]
+    },
+    "timeline": [
+      {
+        "event_id": "EVT-INC-1040-01",
+        "timestamp": "2026-12-03T11:00:00Z",
+        "actor": "alertmanager",
+        "kind": "alert",
+        "summary": "Alert fired: p99 spike and timeouts from stale cache schema after deploy"
+      },
+      {
+        "event_id": "EVT-INC-1040-02",
+        "timestamp": "2026-12-03T11:02:00Z",
+        "actor": "oncall-sam",
+        "kind": "investigation",
+        "summary": "On-call acknowledged incident and began triage for search-api."
+      },
+      {
+        "event_id": "EVT-INC-1040-03",
+        "timestamp": "2026-12-03T11:07:00Z",
+        "actor": "oncall-sam",
+        "kind": "comms",
+        "summary": "Posted initial status update in service channel for INC-1040."
+      },
+      {
+        "event_id": "EVT-INC-1040-04",
+        "timestamp": "2026-12-03T11:10:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'purge_stale_cache' -> worked: Flushed search cache namespace to clear v1 entries."
+      },
+      {
+        "event_id": "EVT-INC-1040-05",
+        "timestamp": "2026-12-03T11:16:00Z",
+        "actor": "oncall-sam",
+        "kind": "mitigation",
+        "summary": "Human executed 'rollback_deploy' -> worked: Also rolled back briefly before redeploying with key v2."
+      },
+      {
+        "event_id": "EVT-INC-1040-06",
+        "timestamp": "2026-12-03T11:30:00Z",
+        "actor": "oncall-sam",
+        "kind": "resolution",
+        "summary": "Service metrics stabilized; INC-1040 marked resolved."
+      }
+    ],
+    "root_cause": {
+      "family": "bad_deploy",
+      "summary": "Cached v1 JSON shape triggered expensive fallback deserialization on every hit.",
+      "contributing_factors": [
+        "Cache key version not bumped during deploy"
+      ],
+      "is_trap": true,
+      "trap_note": "Same p99 spike symptom as INC-1008, caused by stale cache schema after deploy."
+    },
+    "actions": [
+      {
+        "action_id": "purge_stale_cache",
+        "description": "Flush corrupted or stale cache namespace.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Flushed search cache namespace to clear v1 entries.",
+        "applied_at": "2026-12-03T11:10:00Z"
+      },
+      {
+        "action_id": "rollback_deploy",
+        "description": "Roll back service to previous known-good release.",
+        "outcome": "worked",
+        "executed_by": "oncall-sam",
+        "notes": "Also rolled back briefly before redeploying with key v2.",
+        "applied_at": "2026-12-03T11:16:00Z"
+      }
+    ],
+    "postmortem": {
+      "postmortem_id": "PM-INC-1040",
+      "summary": "Cached v1 JSON shape triggered expensive fallback deserialization on every hit.",
+      "impact": "Search latency degraded >4s for 22 minutes.",
+      "detection": "Automated alert ALT-INC-1040 triggered at 2026-12-03T11:00:00+00:00.",
+      "resolution": "Resolved after human-approved execution of purge_stale_cache, rollback_deploy.",
+      "follow_ups": [
+        "Enforce cache key version bump in PR checklist"
+      ],
+      "published_at": "2026-12-03T17:30:00Z"
+    },
+    "split": "seed",
+    "tags": [
+      "bad_deploy",
+      "search-api",
+      "trap:same-symptom"
+    ]
+  }
+]

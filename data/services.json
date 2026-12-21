@@ -1,0 +1,34 @@
+[
+  {
+    "service": "payments-api",
+    "team": "Team Payments",
+    "slack_channel": "#payments-oncall",
+    "oncall_rotation": "payments-primary",
+    "tier": "tier-1",
+    "primary_repo": "acme/payments-api"
+  },
+  {
+    "service": "auth-service",
+    "team": "Team Identity",
+    "slack_channel": "#identity-oncall",
+    "oncall_rotation": "identity-primary",
+    "tier": "tier-1",
+    "primary_repo": "acme/auth-service"
+  },
+  {
+    "service": "orders-worker",
+    "team": "Team Fulfillment",
+    "slack_channel": "#orders-oncall",
+    "oncall_rotation": "fulfillment-primary",
+    "tier": "tier-2",
+    "primary_repo": "acme/orders-worker"
+  },
+  {
+    "service": "search-api",
+    "team": "Team Discovery",
+    "slack_channel": "#search-oncall",
+    "oncall_rotation": "discovery-primary",
+    "tier": "tier-2",
+    "primary_repo": "acme/search-api"
+  }
+]
