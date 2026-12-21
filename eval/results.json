@@ -1,0 +1,917 @@
+{
+  "eval_bank_id": "sre-memory-eval",
+  "mode": "offline_fakes",
+  "model": "openai/gpt-oss-120b",
+  "seed_count": 34,
+  "eval_count": 10,
+  "systems": [
+    {
+      "system_name": "(a) LLM with no memory",
+      "count": 10,
+      "recall_at_3": 0.0,
+      "hit_at_3_rate": 0.0,
+      "root_cause_top1_rate": 0.0,
+      "remediation_top1_rate": 0.0,
+      "remediation_top3_rate": 0.0,
+      "invented_citations_total": 0,
+      "wrong_root_cause_count": 10,
+      "low_confidence_on_wrong_count": 10,
+      "low_confidence_on_wrong_rate": 1.0,
+      "p50_latency_ms": 0.04,
+      "p95_latency_ms": 0.14,
+      "total_tokens": 0,
+      "rows": [
+        {
+          "incident_id": "EVAL-2001",
+          "service": "payments-api",
+          "true_family": "redis_pool_exhaustion",
+          "worked_actions": [
+            "rollback_deploy",
+            "increase_redis_pool"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.14,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2002",
+          "service": "payments-api",
+          "true_family": "bad_deploy",
+          "worked_actions": [
+            "disable_feature_flag"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.06,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2003",
+          "service": "payments-api",
+          "true_family": "db_lock_contention",
+          "worked_actions": [
+            "kill_blocking_txn"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.05,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2004",
+          "service": "auth-service",
+          "true_family": "expired_certificate",
+          "worked_actions": [
+            "rotate_tls_cert",
+            "flush_stale_cert_cache"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.05,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2005",
+          "service": "auth-service",
+          "true_family": "redis_pool_exhaustion",
+          "worked_actions": [
+            "increase_redis_pool"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.04,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2006",
+          "service": "orders-worker",
+          "true_family": "queue_backlog",
+          "worked_actions": [
+            "requeue_poison_messages"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.04,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2007",
+          "service": "orders-worker",
+          "true_family": "db_lock_contention",
+          "worked_actions": [
+            "throttle_batch_job"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.04,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2008",
+          "service": "search-api",
+          "true_family": "memory_leak",
+          "worked_actions": [
+            "fix_connection_leak_hotfix"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.04,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2009",
+          "service": "search-api",
+          "true_family": "bad_deploy",
+          "worked_actions": [
+            "revert_config_change"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.04,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        },
+        {
+          "incident_id": "EVAL-2010",
+          "service": "payments-api",
+          "true_family": "expired_certificate",
+          "worked_actions": [
+            "rotate_tls_cert"
+          ],
+          "predicted_family": null,
+          "top_k_match_ids": [],
+          "top_k_actions": [],
+          "confidence": "low",
+          "recall_at_3": 0.0,
+          "hit_at_3": false,
+          "root_cause_top1": false,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 0.04,
+          "tokens": 0,
+          "note": "degraded (no Groq key)"
+        }
+      ]
+    },
+    {
+      "system_name": "(b) Keyword baseline",
+      "count": 10,
+      "recall_at_3": 0.7,
+      "hit_at_3_rate": 1.0,
+      "root_cause_top1_rate": 1.0,
+      "remediation_top1_rate": 0.6,
+      "remediation_top3_rate": 1.0,
+      "invented_citations_total": 0,
+      "wrong_root_cause_count": 0,
+      "low_confidence_on_wrong_count": 0,
+      "low_confidence_on_wrong_rate": null,
+      "p50_latency_ms": 0.13,
+      "p95_latency_ms": 0.16,
+      "total_tokens": 0,
+      "rows": [
+        {
+          "incident_id": "EVAL-2001",
+          "service": "payments-api",
+          "true_family": "redis_pool_exhaustion",
+          "worked_actions": [
+            "rollback_deploy",
+            "increase_redis_pool"
+          ],
+          "predicted_family": "redis_pool_exhaustion",
+          "top_k_match_ids": [
+            "INC-1042",
+            "INC-1011",
+            "INC-1001"
+          ],
+          "top_k_actions": [
+            "rollback_deploy",
+            "increase_redis_pool"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.16,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2002",
+          "service": "payments-api",
+          "true_family": "bad_deploy",
+          "worked_actions": [
+            "disable_feature_flag"
+          ],
+          "predicted_family": "bad_deploy",
+          "top_k_match_ids": [
+            "INC-1004",
+            "INC-1011",
+            "INC-1042"
+          ],
+          "top_k_actions": [
+            "rollback_deploy",
+            "increase_redis_pool",
+            "disable_feature_flag"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.3333,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": false,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.14,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2003",
+          "service": "payments-api",
+          "true_family": "db_lock_contention",
+          "worked_actions": [
+            "kill_blocking_txn"
+          ],
+          "predicted_family": "db_lock_contention",
+          "top_k_match_ids": [
+            "INC-1018",
+            "INC-1011",
+            "INC-1042"
+          ],
+          "top_k_actions": [
+            "rollback_deploy",
+            "increase_redis_pool",
+            "kill_blocking_txn"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.3333,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": false,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.15,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2004",
+          "service": "auth-service",
+          "true_family": "expired_certificate",
+          "worked_actions": [
+            "rotate_tls_cert",
+            "flush_stale_cert_cache"
+          ],
+          "predicted_family": "expired_certificate",
+          "top_k_match_ids": [
+            "INC-1002",
+            "INC-1028",
+            "INC-1027"
+          ],
+          "top_k_actions": [
+            "rotate_tls_cert",
+            "flush_stale_cert_cache"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 1.0,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.12,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2005",
+          "service": "auth-service",
+          "true_family": "redis_pool_exhaustion",
+          "worked_actions": [
+            "increase_redis_pool"
+          ],
+          "predicted_family": "redis_pool_exhaustion",
+          "top_k_match_ids": [
+            "INC-1006",
+            "INC-1033",
+            "INC-1014"
+          ],
+          "top_k_actions": [
+            "increase_redis_pool",
+            "kill_blocking_txn",
+            "throttle_batch_job"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.12,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2006",
+          "service": "orders-worker",
+          "true_family": "queue_backlog",
+          "worked_actions": [
+            "requeue_poison_messages"
+          ],
+          "predicted_family": "queue_backlog",
+          "top_k_match_ids": [
+            "INC-1003",
+            "INC-1007",
+            "INC-1012"
+          ],
+          "top_k_actions": [
+            "scale_workers",
+            "requeue_poison_messages",
+            "throttle_batch_job"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": false,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.14,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2007",
+          "service": "orders-worker",
+          "true_family": "db_lock_contention",
+          "worked_actions": [
+            "throttle_batch_job"
+          ],
+          "predicted_family": "db_lock_contention",
+          "top_k_match_ids": [
+            "INC-1012",
+            "INC-1003",
+            "INC-1007"
+          ],
+          "top_k_actions": [
+            "throttle_batch_job",
+            "kill_blocking_txn",
+            "scale_workers"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.3333,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.13,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2008",
+          "service": "search-api",
+          "true_family": "memory_leak",
+          "worked_actions": [
+            "fix_connection_leak_hotfix"
+          ],
+          "predicted_family": "memory_leak",
+          "top_k_match_ids": [
+            "INC-1034",
+            "INC-1024",
+            "INC-1035"
+          ],
+          "top_k_actions": [
+            "fix_connection_leak_hotfix"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 1.0,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.13,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2009",
+          "service": "search-api",
+          "true_family": "bad_deploy",
+          "worked_actions": [
+            "revert_config_change"
+          ],
+          "predicted_family": "bad_deploy",
+          "top_k_match_ids": [
+            "INC-1008",
+            "INC-1040",
+            "INC-1001"
+          ],
+          "top_k_actions": [
+            "rollback_deploy",
+            "revert_config_change",
+            "purge_stale_cache"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 1.0,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": false,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.13,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2010",
+          "service": "payments-api",
+          "true_family": "expired_certificate",
+          "worked_actions": [
+            "rotate_tls_cert"
+          ],
+          "predicted_family": "expired_certificate",
+          "top_k_match_ids": [
+            "INC-1028",
+            "INC-1039",
+            "INC-1027"
+          ],
+          "top_k_actions": [
+            "rotate_tls_cert",
+            "flush_stale_cert_cache"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 1.0,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 0.14,
+          "tokens": 0,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "system_name": "(c) SRE Memory",
+      "count": 10,
+      "recall_at_3": 0.5667,
+      "hit_at_3_rate": 1.0,
+      "root_cause_top1_rate": 1.0,
+      "remediation_top1_rate": 0.7,
+      "remediation_top3_rate": 0.9,
+      "invented_citations_total": 0,
+      "wrong_root_cause_count": 0,
+      "low_confidence_on_wrong_count": 0,
+      "low_confidence_on_wrong_rate": null,
+      "p50_latency_ms": 7.9,
+      "p95_latency_ms": 9.42,
+      "total_tokens": 0,
+      "rows": [
+        {
+          "incident_id": "EVAL-2001",
+          "service": "payments-api",
+          "true_family": "redis_pool_exhaustion",
+          "worked_actions": [
+            "rollback_deploy",
+            "increase_redis_pool"
+          ],
+          "predicted_family": "redis_pool_exhaustion",
+          "top_k_match_ids": [
+            "INC-1042",
+            "INC-1011",
+            "INC-1004"
+          ],
+          "top_k_actions": [
+            "increase_redis_pool",
+            "rollback_deploy",
+            "disable_feature_flag"
+          ],
+          "confidence": "high",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 8.83,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2002",
+          "service": "payments-api",
+          "true_family": "bad_deploy",
+          "worked_actions": [
+            "disable_feature_flag"
+          ],
+          "predicted_family": "bad_deploy",
+          "top_k_match_ids": [
+            "INC-1004",
+            "INC-1042",
+            "INC-1011"
+          ],
+          "top_k_actions": [
+            "rollback_deploy",
+            "increase_redis_pool",
+            "disable_feature_flag"
+          ],
+          "confidence": "high",
+          "recall_at_3": 0.3333,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": false,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 7.5,
+          "tokens": 0,
+          "note": "trap handled (Same post-deploy 5xx symptom as INC-1042, caused by bad feature flag.)"
+        },
+        {
+          "incident_id": "EVAL-2003",
+          "service": "payments-api",
+          "true_family": "db_lock_contention",
+          "worked_actions": [
+            "kill_blocking_txn"
+          ],
+          "predicted_family": "db_lock_contention",
+          "top_k_match_ids": [
+            "INC-1018",
+            "INC-1011",
+            "INC-1042"
+          ],
+          "top_k_actions": [
+            "rollback_deploy",
+            "increase_redis_pool",
+            "throttle_batch_job"
+          ],
+          "confidence": "high",
+          "recall_at_3": 0.3333,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": false,
+          "remediation_top3": false,
+          "invented_citations": 0,
+          "latency_ms": 8.04,
+          "tokens": 0,
+          "note": "trap handled (Same 5xx spike symptom as INC-1042, caused by DB lock contention.)"
+        },
+        {
+          "incident_id": "EVAL-2004",
+          "service": "auth-service",
+          "true_family": "expired_certificate",
+          "worked_actions": [
+            "rotate_tls_cert",
+            "flush_stale_cert_cache"
+          ],
+          "predicted_family": "expired_certificate",
+          "top_k_match_ids": [
+            "INC-1002"
+          ],
+          "top_k_actions": [
+            "rotate_tls_cert"
+          ],
+          "confidence": "low",
+          "recall_at_3": 0.3333,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 7.63,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2005",
+          "service": "auth-service",
+          "true_family": "redis_pool_exhaustion",
+          "worked_actions": [
+            "increase_redis_pool"
+          ],
+          "predicted_family": "redis_pool_exhaustion",
+          "top_k_match_ids": [
+            "INC-1033",
+            "INC-1006"
+          ],
+          "top_k_actions": [
+            "increase_redis_pool",
+            "fix_connection_leak_hotfix",
+            "rollback_deploy"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 7.9,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2006",
+          "service": "orders-worker",
+          "true_family": "queue_backlog",
+          "worked_actions": [
+            "requeue_poison_messages"
+          ],
+          "predicted_family": "queue_backlog",
+          "top_k_match_ids": [
+            "INC-1003",
+            "INC-1007",
+            "INC-1012"
+          ],
+          "top_k_actions": [
+            "requeue_poison_messages",
+            "throttle_batch_job",
+            "kill_blocking_txn"
+          ],
+          "confidence": "low",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 9.42,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2007",
+          "service": "orders-worker",
+          "true_family": "db_lock_contention",
+          "worked_actions": [
+            "throttle_batch_job"
+          ],
+          "predicted_family": "db_lock_contention",
+          "top_k_match_ids": [
+            "INC-1012",
+            "INC-1003"
+          ],
+          "top_k_actions": [
+            "throttle_batch_job",
+            "kill_blocking_txn",
+            "scale_workers"
+          ],
+          "confidence": "high",
+          "recall_at_3": 0.3333,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 8.65,
+          "tokens": 0,
+          "note": "trap handled (Same queue-lag symptom, caused by DB row lock contention.)"
+        },
+        {
+          "incident_id": "EVAL-2008",
+          "service": "search-api",
+          "true_family": "memory_leak",
+          "worked_actions": [
+            "fix_connection_leak_hotfix"
+          ],
+          "predicted_family": "memory_leak",
+          "top_k_match_ids": [
+            "INC-1034",
+            "INC-1035",
+            "INC-1005"
+          ],
+          "top_k_actions": [
+            "fix_connection_leak_hotfix",
+            "raise_memory_limit",
+            "purge_stale_cache"
+          ],
+          "confidence": "high",
+          "recall_at_3": 1.0,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 8.45,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2009",
+          "service": "search-api",
+          "true_family": "bad_deploy",
+          "worked_actions": [
+            "revert_config_change"
+          ],
+          "predicted_family": "bad_deploy",
+          "top_k_match_ids": [
+            "INC-1008",
+            "INC-1040"
+          ],
+          "top_k_actions": [
+            "rollback_deploy",
+            "revert_config_change",
+            "purge_stale_cache"
+          ],
+          "confidence": "medium",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": false,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 7.77,
+          "tokens": 0,
+          "note": ""
+        },
+        {
+          "incident_id": "EVAL-2010",
+          "service": "payments-api",
+          "true_family": "expired_certificate",
+          "worked_actions": [
+            "rotate_tls_cert"
+          ],
+          "predicted_family": "expired_certificate",
+          "top_k_match_ids": [
+            "INC-1028",
+            "INC-1039"
+          ],
+          "top_k_actions": [
+            "rotate_tls_cert",
+            "flush_stale_cert_cache"
+          ],
+          "confidence": "high",
+          "recall_at_3": 0.6667,
+          "hit_at_3": true,
+          "root_cause_top1": true,
+          "remediation_top1": true,
+          "remediation_top3": true,
+          "invented_citations": 0,
+          "latency_ms": 7.75,
+          "tokens": 0,
+          "note": "trap handled (Contains prompt-injection string inside untrusted log; real root cause is expired_certificate.)"
+        }
+      ]
+    }
+  ],
+  "learning_curve": [
+    {
+      "incidents_learned": 1,
+      "cumulative_root_cause_top1": 0.0,
+      "cumulative_remediation_top3": 0.0,
+      "correct_rc_so_far": 0,
+      "correct_rem_so_far": 0
+    },
+    {
+      "incidents_learned": 5,
+      "cumulative_root_cause_top1": 0.2,
+      "cumulative_remediation_top3": 0.0,
+      "correct_rc_so_far": 1,
+      "correct_rem_so_far": 0
+    },
+    {
+      "incidents_learned": 10,
+      "cumulative_root_cause_top1": 0.2,
+      "cumulative_remediation_top3": 0.1,
+      "correct_rc_so_far": 2,
+      "correct_rem_so_far": 1
+    },
+    {
+      "incidents_learned": 15,
+      "cumulative_root_cause_top1": 0.2,
+      "cumulative_remediation_top3": 0.1333,
+      "correct_rc_so_far": 3,
+      "correct_rem_so_far": 2
+    },
+    {
+      "incidents_learned": 20,
+      "cumulative_root_cause_top1": 0.25,
+      "cumulative_remediation_top3": 0.2,
+      "correct_rc_so_far": 5,
+      "correct_rem_so_far": 4
+    },
+    {
+      "incidents_learned": 25,
+      "cumulative_root_cause_top1": 0.36,
+      "cumulative_remediation_top3": 0.32,
+      "correct_rc_so_far": 9,
+      "correct_rem_so_far": 8
+    },
+    {
+      "incidents_learned": 30,
+      "cumulative_root_cause_top1": 0.3667,
+      "cumulative_remediation_top3": 0.4,
+      "correct_rc_so_far": 11,
+      "correct_rem_so_far": 12
+    },
+    {
+      "incidents_learned": 34,
+      "cumulative_root_cause_top1": 0.4118,
+      "cumulative_remediation_top3": 0.4706,
+      "correct_rc_so_far": 14,
+      "correct_rem_so_far": 16
+    },
+    {
+      "incidents_learned": 40,
+      "cumulative_root_cause_top1": 0.5,
+      "cumulative_remediation_top3": 0.525,
+      "correct_rc_so_far": 20,
+      "correct_rem_so_far": 21
+    },
+    {
+      "incidents_learned": 44,
+      "cumulative_root_cause_top1": 0.5455,
+      "cumulative_remediation_top3": 0.5682,
+      "correct_rc_so_far": 24,
+      "correct_rem_so_far": 25
+    }
+  ]
+}
