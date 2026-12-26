@@ -6,7 +6,7 @@ Guidance and non-negotiable constraints for working in this repository.
 **SRE Memory** is an incident-response assistant for on-call engineers. It recalls past incidents via Hindsight, recommends fixes grounded in what worked (with deterministic ranking, success rates, and confidence), asks clarifying questions when uncertain, and records human-approved outcomes.
 
 ## Runtime & Pinned Versions
-- **Python:** `3.13.7` (pinned in `.python-version`, `pyproject.toml`, and `.github/workflows/ci.yml`).
+- **Python:** `3.13.7` locally (pinned in `.python-version` and `pyproject.toml` as `>=3.13.7,<3.14`); CI pins `3.13` in `.github/workflows/ci.yml` because `ubuntu-latest` (Ubuntu 26.04) does not publish an exact `3.13.7` build in `actions/python-versions`.
   - All planned backend dependencies were verified to install and import on Python 3.13.7.
   - Verified SDK versions: `hindsight-client==1.3.3`, `groq==1.7.0`, `fastapi==0.168.4`, `pydantic==2.14.4`, `pydantic-settings==2.16.4`, `pytest==9.2.0`, `ruff==0.17.8`, `mypy==2.5.0`.
 - **Node:** `25.8.2` local / React + Vite + TypeScript + Tailwind + Playwright.
@@ -33,7 +33,7 @@ Guidance and non-negotiable constraints for working in this repository.
 - `docs/` — Architecture document (`docs/ARCHITECTURE.md`).
 - `Makefile` — `setup`, `dev`, `test`, `seed`, `reset`, `eval` targets.
 - `.pre-commit-config.yaml` — Pre-commit hooks for `ruff`, `mypy`, and `eslint`.
-- `.github/workflows/ci.yml` — CI running lint, type checks, unit tests, and frontend build on Python `3.13.7`.
+- `.github/workflows/ci.yml` — CI running lint, type checks, unit tests, and frontend build on Python `3.13`.
 
 ## Non-Negotiable Rules
 1. Read current official docs and installed package signatures before using any Hindsight or Groq API. Never guess a method or parameter. Pin versions.
