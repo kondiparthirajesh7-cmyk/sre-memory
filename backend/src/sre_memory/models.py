@@ -30,7 +30,9 @@ ActionOutcome = Literal["worked", "failed", "partial", "not_tried"]
 
 TimelineEventKind = Literal["alert", "investigation", "mitigation", "resolution", "comms"]
 
-DatasetSplit = Literal["seed", "eval"]
+# "runtime" marks records created by a human resolution at runtime, so they can never be
+# mistaken for a seeded or held-out eval incident.
+DatasetSplit = Literal["seed", "eval", "runtime"]
 
 SERVICE_NAMES: Final[frozenset[str]] = frozenset(
     {"payments-api", "auth-service", "orders-worker", "search-api"}

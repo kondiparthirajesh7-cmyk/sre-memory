@@ -155,10 +155,10 @@ _QUESTION_BANK: tuple[tuple[str, frozenset[FailureFamily], str], ...] = (
         "Are workers idle waiting on DB row locks, or processing cleanly behind high queue volume?",
     ),
     (
-        "q_queue_vs_poison",
+        "q_queue_vs_bad_deploy",
         frozenset({"queue_backlog", "bad_deploy"}),
         "Is consumer lag concentrated on one stuck partition/offset, "
-        "or spread across all partitions?",
+        "or did it start right after a deploy/config change?",
     ),
     (
         "q_tls_vs_redis",
@@ -210,9 +210,27 @@ def _tokenize(text: str) -> set[str]:
     return {tok for tok in _TOKEN_RE.findall(text.lower()) if tok not in STOPWORDS and len(tok) > 1}
 
 
+def _compile_signature_pattern(term: str) -> re.Pattern[str]:
+    """Compile one canonical signature term into a matcher.
+
+    Numeric HTTP codes must match as whole tokens. A raw substring match made "500" hit
+    inside "1500 ms", "2500" and "5000ms", so two unrelated incidents that merely shared
+    a p99 latency figure looked like an error-signature match.
+    """
+    escaped = re.escape(term)
+    if term.isdigit():
+        return re.compile(rf"(?<![\d.]){escaped}(?![\d.])")
+    return re.compile(escaped)
+
+
+_SIGNATURE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (term, _compile_signature_pattern(term)) for term in ERROR_SIGNATURE_TERMS
+)
+
+
 def _extract_error_signatures(text: str) -> set[str]:
     lowered = text.lower()
-    return {term for term in ERROR_SIGNATURE_TERMS if term in lowered}
+    return {term for term, pattern in _SIGNATURE_PATTERNS if pattern.search(lowered)}
 
 
 def _has_recent_deploy_signal(text: str) -> bool:
@@ -230,12 +248,16 @@ def _service_dependency_score(
     q_deps = {DEPENDENCY_GROUPS.get(d, d) for d in SERVICE_DEPENDENCIES.get(query_service, ())}
     c_deps = {DEPENDENCY_GROUPS.get(d, d) for d in SERVICE_DEPENDENCIES.get(candidate_service, ())}
     shared = sorted(q_deps & c_deps)
-    if shared:
-        return (
-            config.shared_dependency_score,
-            f"shared dependency class ({', '.join(shared)})",
-        )
-    return 0.0, "different service with no shared dependency"
+    if not shared:
+        return 0.0, "different service with no shared dependency"
+    # Graded by how much of the dependency surface is shared. Every service uses Postgres,
+    # so one shared infra class must not score the same as a real overlap: a flat value for
+    # every cross-service pair made this 0.20-weighted signal a constant.
+    overlap = len(shared) / len(q_deps | c_deps)
+    return (
+        round(config.shared_dependency_score * overlap, 4),
+        f"shared dependency class ({', '.join(shared)})",
+    )
 
 
 def _jaccard(left: set[str], right: set[str]) -> float:
@@ -396,13 +418,15 @@ def rank_remediations(
         f_cnt = failed[action_id]
         nt_cnt = not_tried[action_id]
         attempts = w_cnt + p_cnt + f_cnt
+        # An action that was only ever 'not_tried' has no outcome evidence. It used to be
+        # reported with the smoothed 50% rate (0+1)/(0+2), which reads as "half worked".
+        if attempts == 0:
+            continue
         successes = w_cnt + config.partial_success_weight * p_cnt
 
         smoothed = (successes + 1.0) / (attempts + 2.0)
-        weighted_score = (
-            (weighted_successes[action_id] + 1.0) / (weighted_attempts[action_id] + 2.0)
-            if attempts > 0
-            else 0.0
+        weighted_score = (weighted_successes[action_id] + 1.0) / (
+            weighted_attempts[action_id] + 2.0
         )
 
         recommendations.append(

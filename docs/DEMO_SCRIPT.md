@@ -6,7 +6,7 @@ Target audience: on-call engineers and reviewers. Start with `APP_ENV=demo` seed
 
 ### 0:00 – 0:10 · Generic Checklist (Without Memory)
 1. Click **Side-by-side** in the top bar.
-2. Click **`EVAL-2001` (Redis 5xx post-deploy)** in the Alert Inbox.
+2. Click **`DEMO-2001` (Redis 5xx post-deploy)** in the Alert Inbox.
 3. Point at the **Without memory (baseline)** panel:
    - Confidence is `[LOW]`, zero similar incidents, zero ranked actions, only a generic manual checklist.
    - *"Without memory, at 2 a.m. the model starts from scratch."*
@@ -27,7 +27,7 @@ Target audience: on-call engineers and reviewers. Start with `APP_ENV=demo` seed
    - *"Last time someone tried restarting pods first, it only masked the saturation for 2 minutes."*
 
 ### 0:38 – 0:50 · Record Outcome (With Confirmation Gate)
-1. Scroll to **Record resolution (`EVAL-2001`)**.
+1. Scroll to **Record resolution (`DEMO-2001`)**.
 2. Fill root cause summary + notes + actions tried, then click **Preview confirmation summary**.
 3. Show the **`CONFIRMATION REQUIRED BEFORE SAVING`** banner (nothing saved yet).
 4. Click **Confirm & save resolution**.

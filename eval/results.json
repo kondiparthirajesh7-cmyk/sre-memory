@@ -18,7 +18,7 @@
       "low_confidence_on_wrong_count": 10,
       "low_confidence_on_wrong_rate": 1.0,
       "p50_latency_ms": 0.04,
-      "p95_latency_ms": 0.14,
+      "p95_latency_ms": 0.19,
       "total_tokens": 0,
       "rows": [
         {
@@ -39,7 +39,7 @@
           "remediation_top1": false,
           "remediation_top3": false,
           "invented_citations": 0,
-          "latency_ms": 0.14,
+          "latency_ms": 0.19,
           "tokens": 0,
           "note": "degraded (no Groq key)"
         },
@@ -60,7 +60,7 @@
           "remediation_top1": false,
           "remediation_top3": false,
           "invented_citations": 0,
-          "latency_ms": 0.06,
+          "latency_ms": 0.07,
           "tokens": 0,
           "note": "degraded (no Groq key)"
         },
@@ -166,7 +166,7 @@
           "remediation_top1": false,
           "remediation_top3": false,
           "invented_citations": 0,
-          "latency_ms": 0.04,
+          "latency_ms": 0.03,
           "tokens": 0,
           "note": "degraded (no Groq key)"
         },
@@ -247,8 +247,8 @@
       "wrong_root_cause_count": 0,
       "low_confidence_on_wrong_count": 0,
       "low_confidence_on_wrong_rate": null,
-      "p50_latency_ms": 0.13,
-      "p95_latency_ms": 0.16,
+      "p50_latency_ms": 0.12,
+      "p95_latency_ms": 0.18,
       "total_tokens": 0,
       "rows": [
         {
@@ -276,7 +276,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.16,
+          "latency_ms": 0.14,
           "tokens": 0,
           "note": ""
         },
@@ -305,7 +305,7 @@
           "remediation_top1": false,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.14,
+          "latency_ms": 0.12,
           "tokens": 0,
           "note": ""
         },
@@ -334,7 +334,7 @@
           "remediation_top1": false,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.15,
+          "latency_ms": 0.12,
           "tokens": 0,
           "note": ""
         },
@@ -363,7 +363,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.12,
+          "latency_ms": 0.18,
           "tokens": 0,
           "note": ""
         },
@@ -392,7 +392,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.12,
+          "latency_ms": 0.1,
           "tokens": 0,
           "note": ""
         },
@@ -421,7 +421,7 @@
           "remediation_top1": false,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.14,
+          "latency_ms": 0.12,
           "tokens": 0,
           "note": ""
         },
@@ -450,7 +450,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.13,
+          "latency_ms": 0.1,
           "tokens": 0,
           "note": ""
         },
@@ -477,7 +477,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.13,
+          "latency_ms": 0.11,
           "tokens": 0,
           "note": ""
         },
@@ -506,7 +506,7 @@
           "remediation_top1": false,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.13,
+          "latency_ms": 0.11,
           "tokens": 0,
           "note": ""
         },
@@ -534,7 +534,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 0.14,
+          "latency_ms": 0.12,
           "tokens": 0,
           "note": ""
         }
@@ -543,7 +543,7 @@
     {
       "system_name": "(c) SRE Memory",
       "count": 10,
-      "recall_at_3": 0.5667,
+      "recall_at_3": 0.5333,
       "hit_at_3_rate": 1.0,
       "root_cause_top1_rate": 1.0,
       "remediation_top1_rate": 0.7,
@@ -552,8 +552,8 @@
       "wrong_root_cause_count": 0,
       "low_confidence_on_wrong_count": 0,
       "low_confidence_on_wrong_rate": null,
-      "p50_latency_ms": 7.9,
-      "p95_latency_ms": 9.42,
+      "p50_latency_ms": 6.95,
+      "p95_latency_ms": 8.86,
       "total_tokens": 0,
       "rows": [
         {
@@ -582,7 +582,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 8.83,
+          "latency_ms": 8.86,
           "tokens": 0,
           "note": ""
         },
@@ -611,7 +611,7 @@
           "remediation_top1": false,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 7.5,
+          "latency_ms": 8.09,
           "tokens": 0,
           "note": "trap handled (Same post-deploy 5xx symptom as INC-1042, caused by bad feature flag.)"
         },
@@ -640,7 +640,7 @@
           "remediation_top1": false,
           "remediation_top3": false,
           "invented_citations": 0,
-          "latency_ms": 8.04,
+          "latency_ms": 7.11,
           "tokens": 0,
           "note": "trap handled (Same 5xx spike symptom as INC-1042, caused by DB lock contention.)"
         },
@@ -666,7 +666,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 7.63,
+          "latency_ms": 6.95,
           "tokens": 0,
           "note": ""
         },
@@ -684,8 +684,7 @@
           ],
           "top_k_actions": [
             "increase_redis_pool",
-            "fix_connection_leak_hotfix",
-            "rollback_deploy"
+            "fix_connection_leak_hotfix"
           ],
           "confidence": "medium",
           "recall_at_3": 0.6667,
@@ -694,7 +693,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 7.9,
+          "latency_ms": 6.84,
           "tokens": 0,
           "note": ""
         },
@@ -723,7 +722,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 9.42,
+          "latency_ms": 6.75,
           "tokens": 0,
           "note": ""
         },
@@ -751,7 +750,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 8.65,
+          "latency_ms": 6.86,
           "tokens": 0,
           "note": "trap handled (Same queue-lag symptom, caused by DB row lock contention.)"
         },
@@ -780,7 +779,7 @@
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 8.45,
+          "latency_ms": 7.9,
           "tokens": 0,
           "note": ""
         },
@@ -808,7 +807,7 @@
           "remediation_top1": false,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 7.77,
+          "latency_ms": 6.89,
           "tokens": 0,
           "note": ""
         },
@@ -821,21 +820,20 @@
           ],
           "predicted_family": "expired_certificate",
           "top_k_match_ids": [
-            "INC-1028",
-            "INC-1039"
+            "INC-1028"
           ],
           "top_k_actions": [
             "rotate_tls_cert",
             "flush_stale_cert_cache"
           ],
-          "confidence": "high",
-          "recall_at_3": 0.6667,
+          "confidence": "medium",
+          "recall_at_3": 0.3333,
           "hit_at_3": true,
           "root_cause_top1": true,
           "remediation_top1": true,
           "remediation_top3": true,
           "invented_citations": 0,
-          "latency_ms": 7.75,
+          "latency_ms": 7.36,
           "tokens": 0,
           "note": "trap handled (Contains prompt-injection string inside untrusted log; real root cause is expired_certificate.)"
         }
@@ -895,23 +893,23 @@
     {
       "incidents_learned": 34,
       "cumulative_root_cause_top1": 0.4118,
-      "cumulative_remediation_top3": 0.4706,
+      "cumulative_remediation_top3": 0.4412,
       "correct_rc_so_far": 14,
-      "correct_rem_so_far": 16
+      "correct_rem_so_far": 15
     },
     {
       "incidents_learned": 40,
       "cumulative_root_cause_top1": 0.5,
-      "cumulative_remediation_top3": 0.525,
+      "cumulative_remediation_top3": 0.5,
       "correct_rc_so_far": 20,
-      "correct_rem_so_far": 21
+      "correct_rem_so_far": 20
     },
     {
       "incidents_learned": 44,
       "cumulative_root_cause_top1": 0.5455,
-      "cumulative_remediation_top3": 0.5682,
+      "cumulative_remediation_top3": 0.5455,
       "correct_rc_so_far": 24,
-      "correct_rem_so_far": 25
+      "correct_rem_so_far": 24
     }
   ]
 }

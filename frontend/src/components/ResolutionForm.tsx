@@ -28,6 +28,14 @@ const FAILURE_FAMILIES: FailureFamily[] = [
 
 const OUTCOMES: ActionOutcome[] = ['worked', 'failed', 'partial', 'not_tried'];
 
+/**
+ * A fresh key per save. Reusing one key with a different payload is a 409, which used to
+ * make a correction impossible without reloading the page.
+ */
+function newIdempotencyKey(incidentId: string): string {
+  return `res-${incidentId}-${String(Date.now())}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function ResolutionForm({
   incidentId,
   alert,
@@ -49,7 +57,7 @@ export function ResolutionForm({
       notes: 'Executed manually after approval.',
     },
   ]);
-  const [idempotencyKey] = useState(() => `res-${incidentId}-${String(Date.now())}`);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey(incidentId));
   const [preview, setPreview] = useState<ResolutionResponse | null>(null);
   const [result, setResult] = useState<ResolutionResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -96,6 +104,8 @@ export function ResolutionForm({
       const resp = await submitResolution(incidentId, buildPayload(true));
       setResult(resp);
       setPreview(null);
+      // Rotate the key so the next save of this incident is a correction, not a 409.
+      setIdempotencyKey(newIdempotencyKey(incidentId));
       onResolved(resp);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save resolution.');

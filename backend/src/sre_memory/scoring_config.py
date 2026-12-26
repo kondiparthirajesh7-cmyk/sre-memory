@@ -82,6 +82,10 @@ SERVICE_DEPENDENCIES: Final[dict[str, frozenset[str]]] = {
 }
 
 # Logical dependency families so Redis/Postgres services can match on shared infra class.
+# Each external/mTLS dependency keeps its OWN class: two services that both talk to
+# "some TLS endpoint" do not share an operational dependency. Collapsing them into one
+# "tls" class made every cross-service pair share {postgres, tls}, so the dependency
+# signal scored a constant and carried no information (see ranking tests).
 DEPENDENCY_GROUPS: Final[dict[str, str]] = {
     "redis-cache": "redis",
     "redis-session-cache": "redis",
@@ -91,10 +95,10 @@ DEPENDENCY_GROUPS: Final[dict[str, str]] = {
     "postgres-orders": "postgres",
     "postgres-catalog": "postgres",
     "kafka-orders": "queue",
-    "card-processor-mtls": "tls",
-    "oidc-identity-gateway": "tls",
-    "carrier-webhook-api": "tls",
-    "embedder-grpc": "tls",
+    "card-processor-mtls": "tls-card-processor",
+    "oidc-identity-gateway": "tls-oidc-gateway",
+    "carrier-webhook-api": "tls-carrier-webhook",
+    "embedder-grpc": "tls-embedder",
 }
 
 STOPWORDS: Final[frozenset[str]] = frozenset(

@@ -211,10 +211,9 @@ def test_partial_outcome_policy(
     assert pool_rec.attempts == 4
     assert pool_rec.not_tried_count == 0
 
-    not_tried_rec = next(r for r in recs if r.action_id == "restart_pods")
-    assert not_tried_rec.attempts == 0
-    assert not_tried_rec.not_tried_count == 1
-    assert not_tried_rec.weighted_score == 0.0
+    # An action that was only ever 'not_tried' has no outcome evidence, so it is no longer
+    # reported with the smoothed 50% rate (0+1)/(0+2) as if it had half worked.
+    assert all(r.action_id != "restart_pods" for r in recs)
 
 
 @pytest.mark.parametrize(

@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
@@ -34,17 +35,36 @@ from sre_memory.models import (
 from sre_memory.ranking import AlertQuery, AnalysisResult, ConfidenceLevel, analyze_incident
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from sre_memory.memory_store import MemoryStoreProtocol
 
 _INCIDENT_LOCKS: dict[str, asyncio.Lock] = {}
+_INCIDENT_LOCK_USERS: dict[str, int] = {}
 
 
-def _get_incident_lock(incident_id: str) -> asyncio.Lock:
+@asynccontextmanager
+async def _incident_lock(incident_id: str) -> AsyncIterator[None]:
+    """Serialize resolutions per incident and drop the lock when the last user leaves.
+
+    The map used to grow forever, one lock per incident id, and kept asyncio.Lock objects
+    bound to a dead event loop after a test client shut down.
+    """
     lock = _INCIDENT_LOCKS.get(incident_id)
     if lock is None:
         lock = asyncio.Lock()
         _INCIDENT_LOCKS[incident_id] = lock
-    return lock
+    _INCIDENT_LOCK_USERS[incident_id] = _INCIDENT_LOCK_USERS.get(incident_id, 0) + 1
+    try:
+        async with lock:
+            yield
+    finally:
+        remaining = _INCIDENT_LOCK_USERS.get(incident_id, 1) - 1
+        if remaining > 0:
+            _INCIDENT_LOCK_USERS[incident_id] = remaining
+        else:
+            _INCIDENT_LOCK_USERS.pop(incident_id, None)
+            _INCIDENT_LOCKS.pop(incident_id, None)
 
 
 class ResolutionActionInput(BaseModel):
@@ -200,6 +220,7 @@ def _build_incident_from_resolution(incident_id: str, req: ResolutionRequest) ->
         ),
     ]
 
+    event_seq = 2  # alert + investigation are already in the timeline
     for idx, act in enumerate(req.actions):
         applied_at = (
             None
@@ -217,9 +238,10 @@ def _build_incident_from_resolution(incident_id: str, req: ResolutionRequest) ->
             )
         )
         if applied_at is not None:
+            event_seq += 1
             timeline.append(
                 TimelineEvent(
-                    event_id=f"EVT-{incident_id}-{idx + 3:02d}",
+                    event_id=f"EVT-{incident_id}-{event_seq:02d}",
                     timestamp=applied_at,
                     actor=act.executed_by,
                     kind="mitigation",
@@ -227,9 +249,10 @@ def _build_incident_from_resolution(incident_id: str, req: ResolutionRequest) ->
                 )
             )
 
+    event_seq += 1
     timeline.append(
         TimelineEvent(
-            event_id=f"EVT-{incident_id}-{len(timeline) + 1:02d}",
+            event_id=f"EVT-{incident_id}-{event_seq:02d}",
             timestamp=resolved_at,
             actor=req.actions[0].executed_by,
             kind="resolution",
@@ -262,7 +285,9 @@ def _build_incident_from_resolution(incident_id: str, req: ResolutionRequest) ->
         ),
         actions=actions,
         postmortem=postmortem,
-        split="seed",
+        # Runtime records must never claim an eval or seed identity: a resolution saved from
+        # the demo used to be written with split="seed" under an EVAL-* id.
+        split="runtime",
         tags=sorted({req.service, req.root_cause_family, "runtime-resolution"}),
     )
 
@@ -388,7 +413,7 @@ async def submit_resolution(
     ledger: SQLiteLedger,
 ) -> ResolutionResponse:
     """Handle confirmation, idempotent save, Hindsight retain, diff, and reflect summaries."""
-    async with _get_incident_lock(incident_id):
+    async with _incident_lock(incident_id):
         existing_res = ledger.get_resolution(incident_id)
         existing_inc = ledger.get_incident(incident_id)
         is_correction = existing_res is not None or existing_inc is not None
