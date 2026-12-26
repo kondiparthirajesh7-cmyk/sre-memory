@@ -15,6 +15,7 @@ No secrets are ever included in returned detail messages.
 
 from __future__ import annotations
 
+import contextlib
 import time
 from typing import TYPE_CHECKING, Literal, Protocol
 
@@ -95,7 +96,10 @@ async def check_hindsight_health(settings: Settings) -> DependencyHealth:
         )
     finally:
         # hindsight-client==1.3.3 omits return annotation on Hindsight.aclose().
-        await client.aclose()  # type: ignore[no-untyped-call]
+        # A failing close must never turn a degraded health report into a 500: the
+        # probe already has its answer, so the close error is swallowed.
+        with contextlib.suppress(Exception):
+            await client.aclose()  # type: ignore[no-untyped-call]
 
 
 async def check_groq_health(settings: Settings) -> DependencyHealth:
@@ -150,4 +154,6 @@ async def check_groq_health(settings: Settings) -> DependencyHealth:
             model=settings.groq_model,
         )
     finally:
-        await client.close()
+        # Same rule as the Hindsight probe: a failing close is not a health failure.
+        with contextlib.suppress(Exception):
+            await client.close()

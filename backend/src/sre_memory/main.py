@@ -1,6 +1,7 @@
 """FastAPI application factory powering the SRE Memory dashboard and public demo."""
 
 import asyncio
+import ipaddress
 import math
 import re
 import secrets
@@ -33,7 +34,16 @@ from sre_memory.ranking import AlertQuery
 from sre_memory.resolution import ResolutionRequest, ResolutionResponse, submit_resolution
 from sre_memory.seed_cli import seed_bank
 
-DEMO_ALERT_IDS: tuple[str, ...] = ("EVAL-2001", "EVAL-2002", "EVAL-2006", "EVAL-2010")
+# Demo inbox entries. Each one carries its OWN id: a resolution saved from the demo used to
+# be written under an EVAL-* id with split="seed", which turned a held-out eval incident
+# into a runtime record and recallable evidence. The eval dataset stays read-only now.
+DEMO_ALERT_SOURCES: tuple[tuple[str, str, str, str], ...] = (
+    ("DEMO-2001", "EVAL-2001", "Redis 5xx post-deploy", "matches INC-1042"),
+    ("DEMO-2002", "EVAL-2002", "Feature-flag 5xx trap", "same symptom trap"),
+    ("DEMO-2006", "EVAL-2006", "Ambiguous queue lag", "triggers questions"),
+    ("DEMO-2010", "EVAL-2010", "mTLS + log injection", "security trap"),
+)
+DEMO_ALERT_IDS: tuple[str, ...] = tuple(demo_id for demo_id, *_rest in DEMO_ALERT_SOURCES)
 _INCIDENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
@@ -104,21 +114,14 @@ def _load_default_services_and_demos() -> tuple[list[ServiceOwnership], list[Dem
     _seed, eval_incidents, services = load_json_datasets(data_dir, eval_dir)
     eval_by_id = {inc.incident_id: inc for inc in eval_incidents}
 
-    labels: dict[str, tuple[str, str]] = {
-        "EVAL-2001": ("Redis 5xx post-deploy", "matches INC-1042"),
-        "EVAL-2002": ("Feature-flag 5xx trap", "same symptom trap"),
-        "EVAL-2006": ("Ambiguous queue lag", "triggers questions"),
-        "EVAL-2010": ("mTLS + log injection", "security trap"),
-    }
     demos: list[DemoAlert] = []
-    for eval_id in DEMO_ALERT_IDS:
+    for demo_id, eval_id, label, hint_tag in DEMO_ALERT_SOURCES:
         inc = eval_by_id.get(eval_id)
         if inc is None:
             continue
-        label, hint_tag = labels.get(eval_id, (inc.title, inc.root_cause.family))
         demos.append(
             DemoAlert(
-                alert_id=inc.incident_id,
+                alert_id=demo_id,
                 label=label,
                 service=inc.service,
                 title=inc.title,
@@ -131,17 +134,60 @@ def _load_default_services_and_demos() -> tuple[list[ServiceOwnership], list[Dem
     return services, demos
 
 
+_MAX_SUMMARY_CHARS = 4000  # mirrors AlertQuery.summary max_length
+_MAX_CLARIFICATION_CHARS = 2000
+
+
 def _apply_answers_to_query(query: AlertQuery, answers: list[str]) -> AlertQuery:
+    """Fold clarifying answers into the query without dropping them or breaking the caps."""
     cleaned = [a.strip() for a in answers if a.strip()]
     if not cleaned:
         return query
-    extra = " ".join(cleaned)
-    return query.model_copy(
-        update={
-            "summary": f"{query.summary} Engineer clarifications: {extra}",
-            "untrusted_logs": [*query.untrusted_logs, f"CLARIFICATION: {extra}"][:200],
-        }
-    )
+    extra = " ".join(cleaned)[:_MAX_CLARIFICATION_CHARS]
+    suffix = f" Engineer clarifications: {extra}"
+    # Trim the original summary, never the clarification, so the answer always survives.
+    summary = f"{query.summary[: max(0, _MAX_SUMMARY_CHARS - len(suffix))]}{suffix}"
+    # Keep every original log except the last one: appending then slicing to 200 silently
+    # threw the clarification away whenever the alert already carried 200 log lines.
+    updated = {
+        "service": query.service,
+        "title": query.title,
+        "summary": summary,
+        "untrusted_logs": [*query.untrusted_logs[:199], f"CLARIFICATION: {extra}"],
+        "untrusted_slack_thread": query.untrusted_slack_thread,
+        "recent_deploy": query.recent_deploy,
+    }
+    # model_validate, not model_copy: model_copy skips validation and let a 4066-character
+    # summary through a field capped at 4000.
+    return AlertQuery.model_validate(updated)
+
+
+def _is_trusted_proxy(peer: str) -> bool:
+    """True when the direct peer is a loopback/private address, i.e. our own proxy."""
+    try:
+        addr = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    return addr.is_private or addr.is_loopback or addr.is_link_local
+
+
+def _client_ip(request: Request) -> str:
+    """Resolve the real client IP across one trusted proxy hop.
+
+    uvicorn runs without --forwarded-allow-ips (see backend/Dockerfile), so behind the
+    nginx service every request looked like the nginx container and the per-IP rate limit
+    collapsed into one shared 30 req/min bucket. nginx appends the peer it saw to
+    X-Forwarded-For, so the LAST entry is the real client; earlier entries are
+    client-supplied and are ignored. Headers are only trusted when the direct peer is a
+    private/loopback address, so a direct public connection cannot spoof its way out.
+    """
+    peer = request.client.host if request.client else ""
+    if peer and _is_trusted_proxy(peer):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        entries = [part.strip() for part in forwarded.split(",") if part.strip()]
+        if entries:
+            return entries[-1]
+    return peer or "unknown"
 
 
 def create_app(
@@ -191,7 +237,7 @@ def create_app(
     async def security_and_rate_limit_middleware(request: Request, call_next: Any) -> Response:
         # Per-IP sliding-window rate limit (exempt /health so probes never trip 429).
         if request.url.path != "/health":
-            client_ip = request.client.host if request.client else "unknown"
+            client_ip = _client_ip(request)
             now = time.monotonic()
             window_start = now - 60.0
             bucket = rate_buckets[client_ip]

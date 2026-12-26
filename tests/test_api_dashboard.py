@@ -35,7 +35,7 @@ async def test_demo_alerts_actions_and_incident_lookup() -> None:
         demos = client.get("/api/demo-alerts")
         assert demos.status_code == 200
         assert len(demos.json()) == 4
-        assert demos.json()[0]["alert_id"] == "EVAL-2001"
+        assert demos.json()[0]["alert_id"] == "DEMO-2001"
 
         actions = client.get("/api/actions")
         assert actions.status_code == 200

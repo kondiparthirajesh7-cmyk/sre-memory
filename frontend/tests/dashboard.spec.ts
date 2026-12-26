@@ -28,7 +28,7 @@ const MOCK_HEALTH = {
 
 const MOCK_DEMOS = [
   {
-    alert_id: 'EVAL-2001',
+    alert_id: 'DEMO-2001',
     label: 'Redis 5xx post-deploy',
     service: 'payments-api',
     title: 'Post-deploy 5xx spike with Redis pool timeouts',
@@ -247,20 +247,20 @@ test('full 2 a.m. incident response loop', async ({ page }) => {
       body: JSON.stringify(makeBrief(body.use_memory, body.answers)),
     });
   });
-  await page.route('**/incidents/EVAL-2001/resolution', async (route) => {
+  await page.route('**/incidents/DEMO-2001/resolution', async (route) => {
     const body = route.request().postDataJSON() as { confirm: boolean };
     if (!body.confirm) {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          incident_id: 'EVAL-2001',
+          incident_id: 'DEMO-2001',
           status: 'confirmation_required',
           saved: false,
           learn_status: 'not_saved',
           learn_label: 'awaiting confirmation',
           learn_error: null,
-          confirmation_summary: '[NEW RESOLUTION] EVAL-2001 on payments-api (SEV1): rollback_deploy=worked.',
+          confirmation_summary: '[NEW RESOLUTION] DEMO-2001 on payments-api (SEV1): rollback_deploy=worked.',
           is_correction: false,
           what_changed: null,
           reflect_summaries: [],
@@ -272,7 +272,7 @@ test('full 2 a.m. incident response loop', async ({ page }) => {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        incident_id: 'EVAL-2001',
+        incident_id: 'DEMO-2001',
         status: 'saved',
         saved: true,
         learn_status: 'pending',
@@ -310,7 +310,7 @@ test('full 2 a.m. incident response loop', async ({ page }) => {
   await expect(page.getByText('Select an alert from the inbox')).toBeVisible();
 
   // Select one-click demo alert
-  await page.getByRole('button', { name: /EVAL-2001/i }).click();
+  await page.getByRole('button', { name: /DEMO-2001/i }).click();
   await expect(page.getByText('CONFIDENCE: LOW')).toBeVisible();
   await expect(page.getByText('worked 3 of 3').first()).toBeVisible();
   await expect(page.getByText('worked 1 of 3').first()).toBeVisible();

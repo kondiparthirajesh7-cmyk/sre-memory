@@ -51,11 +51,11 @@ Full report: [eval/REPORT.md](eval/REPORT.md) · Raw JSON: [eval/results.json](e
 
 | System | Recall@3 | Hit@3 | RC Top-1 | Rem Top-1 | Rem Top-3 | Invented Citations | Low-Conf on Wrong | p50 (ms) | p95 (ms) | Tokens |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| (a) LLM with no memory | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0 | 10/10 (100%) | 0.04 | 0.14 | 0 |
-| (b) Keyword baseline | 0.70 | 1.00 | 1.00 | 0.60 | 1.00 | 0 | N/A (0 wrong) | 0.13 | 0.16 | 0 |
-| (c) SRE Memory | 0.57 | 1.00 | 1.00 | 0.70 | 0.90 | 0 | N/A (0 wrong) | 7.90 | 9.42 | 0 |
+| (a) LLM with no memory | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0 | 10/10 (100%) | 0.04 | 0.19 | 0 |
+| (b) Keyword baseline | 0.70 | 1.00 | 1.00 | 0.60 | 1.00 | 0 | N/A (0 wrong) | 0.12 | 0.18 | 0 |
+| (c) SRE Memory | 0.53 | 1.00 | 1.00 | 0.70 | 0.90 | 0 | N/A (0 wrong) | 6.95 | 8.86 | 0 |
 
-**Predict-before-store learning curve (44 chronological incidents):** RC Top-1 rose from `0.0%` (1 learned) → `41.2%` (34 learned) → `54.5%` (44 learned); Rem Top-3 rose from `0.0%` → `47.1%` → `56.8%`.
+**Predict-before-store learning curve (44 chronological incidents):** RC Top-1 rose from `0.0%` (1 learned) → `41.2%` (34 learned) → `54.5%` (44 learned); Rem Top-3 rose from `0.0%` → `44.1%` → `54.5%`.
 
 ---
 

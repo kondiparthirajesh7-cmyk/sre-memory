@@ -190,8 +190,9 @@ class SQLiteLedger:
         """Atomically save or replace an incident resolution without double counting.
 
         - Exact replay (same idempotency_key + payload_hash): no-op -> 'idempotent_replay'.
-        - Existing incident (seed or prior runtime): deletes old ledger rows for this
-          incident_id and replaces them with the new resolution -> 'corrected'.
+        - Existing incident (seed or prior runtime): replaces the ledger rows for the
+          actions in THIS payload and leaves every other action's history alone
+          -> 'corrected'. A correction must never erase outcomes it does not mention.
         - Brand-new incident: inserts raw record + outcome rows -> 'saved'.
         """
         with self._lock, self._conn:
@@ -213,11 +214,16 @@ class SQLiteLedger:
             ).fetchone()
             is_correction = existing_res is not None or existing_inc is not None
 
-            # Replace old ledger rows for this incident so corrections never double count.
-            self._conn.execute(
-                "DELETE FROM outcome_ledger WHERE incident_id = ?",
-                (incident.incident_id,),
-            )
+            # Replace the ledger rows for the actions in this payload only, so a correction
+            # never silently deletes outcome history for actions it does not mention.
+            submitted_action_ids = sorted({action.action_id for action in incident.actions})
+            if submitted_action_ids:
+                placeholders = ",".join("?" for _ in submitted_action_ids)
+                self._conn.execute(
+                    "DELETE FROM outcome_ledger "
+                    f"WHERE incident_id = ? AND action_id IN ({placeholders})",
+                    (incident.incident_id, *submitted_action_ids),
+                )
             self._conn.execute(
                 """
                 INSERT INTO raw_incidents (incident_id, service, family, payload_json, source)
