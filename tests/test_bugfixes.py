@@ -156,6 +156,7 @@ def test_numeric_error_codes_only_match_whole_tokens() -> None:
     assert _extract_error_signatures(latency_only) == set()
 
     assert "500" in _extract_error_signatures("upstream returned HTTP 500")
+    assert "500" in _extract_error_signatures("upstream returned HTTP 500.")
     assert "503" in _extract_error_signatures("gateway 503 from upstream")
     assert "500" not in _extract_error_signatures("latency 500.5ms")
 
@@ -230,6 +231,21 @@ async def test_demo_alerts_use_their_own_ids_and_resolve_as_runtime_records() ->
         assert stored.split == "runtime"
         # The held-out eval incident is never written to the ledger.
         assert ledger.get_incident("EVAL-2001") is None
+    finally:
+        ledger.close()
+
+
+async def test_resolution_refuses_eval_ids() -> None:
+    store, ledger, _services = await _fixtures()
+    client = _client(store, ledger)
+    try:
+        for eval_id in ("EVAL-2001", "eval-2099"):
+            resp = client.post(
+                f"/incidents/{eval_id}/resolution",
+                json=_resolution_payload(f"key-{eval_id}"),
+            )
+            assert resp.status_code == 403
+            assert ledger.get_incident(eval_id) is None
     finally:
         ledger.close()
 

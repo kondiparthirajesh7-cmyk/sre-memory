@@ -361,11 +361,19 @@ def create_app(
     @app.post(
         "/incidents/{incident_id}/resolution",
         response_model=ResolutionResponse,
-        responses={409: {"description": "Idempotency key reused with a different payload."}},
+        responses={
+            403: {"description": "Resolutions cannot target reserved held-out EVAL-* IDs."},
+            409: {"description": "Idempotency key reused with a different payload."},
+        },
         tags=["incidents"],
     )
     async def post_resolution(incident_id: str, req: ResolutionRequest) -> ResolutionResponse:
         clean_id = _validate_incident_id(incident_id)
+        if clean_id.upper().startswith("EVAL-"):
+            raise HTTPException(
+                status_code=403,
+                detail="Refusing resolution on reserved held-out EVAL-* incident ID.",
+            )
         try:
             if memory_store is not None:
                 return await submit_resolution(clean_id, req, memory_store, resolved_ledger)

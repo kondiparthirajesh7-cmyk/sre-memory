@@ -219,7 +219,7 @@ def _compile_signature_pattern(term: str) -> re.Pattern[str]:
     """
     escaped = re.escape(term)
     if term.isdigit():
-        return re.compile(rf"(?<![\d.]){escaped}(?![\d.])")
+        return re.compile(rf"(?<![\d.]){escaped}(?!\d)(?!\.\d)")
     return re.compile(escaped)
 
 
